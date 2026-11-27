@@ -84,7 +84,9 @@ export interface ExerciseAlias {
   canonical: string;  // preferred name, e.g. "Bulgarian Split Squat" or "Tricep Dips"
 }
 
-export type MovementPattern = 'push' | 'pull' | 'hinge' | 'carry' | 'rotate' | 'other';
+export type MovementPattern =
+  | 'push' | 'pull' | 'hinge' | 'carry' | 'rotate' | 'squat'
+  | 'mobility' | 'stretching' | 'other';
 
 export interface ExerciseMuscleOverride {
   id?: number;

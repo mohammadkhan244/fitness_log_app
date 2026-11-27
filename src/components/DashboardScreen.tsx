@@ -21,7 +21,7 @@ export default function DashboardScreen() {
   const [selectedWeek, setSelectedWeek] = useState<number | null>(null);
   const [editingExercise, setEditingExercise] = useState<string | null>(null);
   const data = useDashboardData();
-  const { strength: bodyMapData } = useBodyMap();
+  const { strength: bodyMapData, patternConflicts } = useBodyMap();
 
   return (
     <div className="max-w-lg mx-auto">
@@ -95,6 +95,21 @@ export default function DashboardScreen() {
                     <span className="text-xs text-gray-300">{name}</span>
                     <span className="text-xs text-gray-500">{sets} set{sets !== 1 ? 's' : ''} ›</span>
                   </button>
+                ))}
+              </div>
+            )}
+
+            {patternConflicts.length > 0 && (
+              <div>
+                <SectionTitle>Classification Conflicts</SectionTitle>
+                <p className="text-xs text-gray-500 mb-3">
+                  These exercises have a movement pattern that disagrees with how they were logged (reps vs. timed/no-load).
+                </p>
+                {patternConflicts.map(({ exercise, detail }) => (
+                  <div key={exercise} className="py-2 border-b border-gray-900">
+                    <span className="text-xs text-gray-300">{exercise}</span>
+                    <span className="text-xs text-gray-600 block mt-0.5">{detail}</span>
+                  </div>
                 ))}
               </div>
             )}

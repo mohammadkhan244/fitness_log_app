@@ -5,7 +5,9 @@ import { normalizeExerciseName } from '../utils/normalizeExerciseName';
 import { SUGGESTED_OVERRIDES } from '../data/suggestedMuscleOverrides';
 import type { MovementPattern } from '../types';
 
-const PATTERNS: MovementPattern[] = ['push', 'pull', 'hinge', 'carry', 'rotate', 'other'];
+const PATTERNS: MovementPattern[] = [
+  'push', 'pull', 'hinge', 'squat', 'carry', 'rotate', 'mobility', 'stretching', 'other',
+];
 
 interface Props {
   exerciseName: string;
@@ -75,6 +77,9 @@ export default function MuscleOverrideEditor({ exerciseName, onClose }: Props) {
               <h2 className="text-base font-semibold text-gray-100">{exerciseName}</h2>
               {suggestion && (
                 <span className="text-xs text-amber-500">suggested — review before saving</span>
+              )}
+              {suggestion?.confidence === 'L' && (
+                <span className="text-xs text-yellow-500 block mt-0.5">low confidence — review carefully</span>
               )}
             </div>
             <button onClick={onClose} className="text-gray-500 hover:text-gray-300 text-xl leading-none">×</button>

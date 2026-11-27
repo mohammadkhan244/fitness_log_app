@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
 import { normalizeExerciseName } from '../utils/normalizeExerciseName';
+import { SUGGESTED_OVERRIDES, IGNORED_EXERCISES } from '../data/suggestedMuscleOverrides';
 
 // ─── Keyword → muscle maps ────────────────────────────────────────────────────
 
@@ -298,6 +299,7 @@ export interface BodyMapData {
 export interface BodyMapViews {
   strength: BodyMapData;
   mobility: BodyMapData;
+  patternConflicts: Array<{ exercise: string; detail: string }>;
 }
 
 // ─── Hook ─────────────────────────────────────────────────────────────────────
@@ -330,21 +332,55 @@ export function useBodyMap(): BodyMapViews {
     const mMuscleExercises = new Map<Muscle, Set<string>>();
     const mUnmapped = new Map<string, number>();
 
+    const conflicts: Array<{ exercise: string; detail: string }> = [];
+
     for (const s of sets) {
       if (!s.exercise) continue;
       const resolved = resolve(s.exercise);
       const normalized = normalizeExerciseName(resolved);
-      const override = overrideMap.get(normalized);
 
-      if (isMobilitySet(s)) {
-        if (override) {
-          for (const m of override.primaryMuscles as Muscle[]) {
+      const userOverride = overrideMap.get(normalized);
+      const suggestion = SUGGESTED_OVERRIDES[normalized];
+
+      // Muscles: user override wins; seed suggestion fills in when no user override
+      const muscleSource = userOverride ?? (suggestion?.primaryMuscles?.length ? suggestion : null);
+
+      // Pattern: user's explicitly-chosen non-'other' value wins; 'other' falls back
+      // to the seed pattern (since 'other' is the default and may not be intentional).
+      const effectivePattern =
+        userOverride?.movementPattern && userOverride.movementPattern !== 'other'
+          ? userOverride.movementPattern
+          : suggestion?.movementPattern ?? userOverride?.movementPattern;
+
+      const patternSaysMobility =
+        effectivePattern === 'mobility' || effectivePattern === 'stretching';
+      const ruleSaysMobility = isMobilitySet(s);
+
+      // Conflict: category/unit rule and pattern disagree — report but don't block.
+      if (
+        effectivePattern &&
+        effectivePattern !== 'other' &&
+        patternSaysMobility !== ruleSaysMobility
+      ) {
+        conflicts.push({
+          exercise: resolved,
+          detail: ruleSaysMobility
+            ? `timed/no-load (rule→mobility) but pattern="${effectivePattern}" (→strength)`
+            : `pattern="${effectivePattern}" (→mobility) but logged as reps or with load (rule→strength)`,
+        });
+      }
+
+      const isMobility = ruleSaysMobility || patternSaysMobility;
+
+      if (isMobility) {
+        if (muscleSource) {
+          for (const m of muscleSource.primaryMuscles as Muscle[]) {
             mMuscleSets.set(m, (mMuscleSets.get(m) ?? 0) + 1);
             const exSet = mMuscleExercises.get(m) ?? new Set<string>();
             exSet.add(resolved);
             mMuscleExercises.set(m, exSet);
           }
-          for (const m of override.secondaryMuscles as Muscle[]) {
+          for (const m of muscleSource.secondaryMuscles as Muscle[]) {
             mMuscleSets.set(m, (mMuscleSets.get(m) ?? 0) + 0.5);
             const exSet = mMuscleExercises.get(m) ?? new Set<string>();
             exSet.add(resolved);
@@ -353,7 +389,9 @@ export function useBodyMap(): BodyMapViews {
         } else {
           const muscles = mapExerciseToMobilityMuscles(resolved);
           if (muscles.length === 0) {
-            mUnmapped.set(resolved, (mUnmapped.get(resolved) ?? 0) + 1);
+            if (!IGNORED_EXERCISES.has(normalized)) {
+              mUnmapped.set(resolved, (mUnmapped.get(resolved) ?? 0) + 1);
+            }
           } else {
             for (const m of muscles) {
               mMuscleSets.set(m, (mMuscleSets.get(m) ?? 0) + 1);
@@ -364,14 +402,14 @@ export function useBodyMap(): BodyMapViews {
           }
         }
       } else {
-        if (override) {
-          for (const m of override.primaryMuscles as Muscle[]) {
+        if (muscleSource) {
+          for (const m of muscleSource.primaryMuscles as Muscle[]) {
             sMuscleSets.set(m, (sMuscleSets.get(m) ?? 0) + 1);
             const exSet = sMuscleExercises.get(m) ?? new Set<string>();
             exSet.add(resolved);
             sMuscleExercises.set(m, exSet);
           }
-          for (const m of override.secondaryMuscles as Muscle[]) {
+          for (const m of muscleSource.secondaryMuscles as Muscle[]) {
             sMuscleSets.set(m, (sMuscleSets.get(m) ?? 0) + 0.5);
             const exSet = sMuscleExercises.get(m) ?? new Set<string>();
             exSet.add(resolved);
@@ -380,7 +418,9 @@ export function useBodyMap(): BodyMapViews {
         } else {
           const muscles = mapExerciseToMuscles(resolved);
           if (muscles.length === 0) {
-            sUnmapped.set(resolved, (sUnmapped.get(resolved) ?? 0) + 1);
+            if (!IGNORED_EXERCISES.has(normalized)) {
+              sUnmapped.set(resolved, (sUnmapped.get(resolved) ?? 0) + 1);
+            }
           } else {
             for (const m of muscles) {
               sMuscleSets.set(m, (sMuscleSets.get(m) ?? 0) + 1);
@@ -415,9 +455,10 @@ export function useBodyMap(): BodyMapViews {
         muscleExercises: toList(mMuscleExercises),
         unmapped: toUnmappedList(mUnmapped),
       },
+      patternConflicts: conflicts,
     };
   }, []);
 
   const empty: BodyMapData = { muscleSets: new Map(), muscleExercises: new Map(), unmapped: [] as Array<{ name: string; sets: number }> };
-  return result ?? { strength: empty, mobility: empty };
+  return result ?? { strength: empty, mobility: empty, patternConflicts: [] };
 }
