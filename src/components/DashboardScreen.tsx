@@ -6,6 +6,7 @@ import ConsistencyGrid from './charts/ConsistencyGrid';
 import WeekDetail from './WeekDetail';
 import ProgressTab from './ProgressTab';
 import DailyFocusCard from './DailyFocusCard';
+import MuscleOverrideEditor from './MuscleOverrideEditor';
 
 type Section = 'overview' | 'progress' | 'benchmarks';
 
@@ -18,6 +19,7 @@ const SECTIONS: Array<{ id: Section; label: string }> = [
 export default function DashboardScreen() {
   const [section, setSection] = useState<Section>('overview');
   const [selectedWeek, setSelectedWeek] = useState<number | null>(null);
+  const [editingExercise, setEditingExercise] = useState<string | null>(null);
   const data = useDashboardData();
   const { strength: bodyMapData } = useBodyMap();
 
@@ -77,6 +79,25 @@ export default function DashboardScreen() {
             <Stat label="Total sets logged"  value={String(data.totalSets)} />
             <Stat label="Weeks active"       value={String(data.weeks.filter((w) => w.totalSets > 0).length)} />
             <Stat label="Exercises tracked"  value={String(data.allExercises.length)} />
+
+            {bodyMapData.unmapped.length > 0 && (
+              <div>
+                <SectionTitle>Unmapped Exercises</SectionTitle>
+                <p className="text-xs text-gray-500 mb-3">
+                  These exercises have no muscle mapping. Tap to define one.
+                </p>
+                {bodyMapData.unmapped.map(({ name, sets }) => (
+                  <button
+                    key={name}
+                    onClick={() => setEditingExercise(name)}
+                    className="w-full flex items-center justify-between py-2 border-b border-gray-900 text-left"
+                  >
+                    <span className="text-xs text-gray-300">{name}</span>
+                    <span className="text-xs text-gray-500">{sets} set{sets !== 1 ? 's' : ''} ›</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
@@ -105,6 +126,13 @@ export default function DashboardScreen() {
 
       {selectedWeek !== null && (
         <WeekDetail week={selectedWeek} onClose={() => setSelectedWeek(null)} />
+      )}
+
+      {editingExercise !== null && (
+        <MuscleOverrideEditor
+          exerciseName={editingExercise}
+          onClose={() => setEditingExercise(null)}
+        />
       )}
     </div>
   );

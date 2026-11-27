@@ -545,7 +545,7 @@ export default function BodyMap({ strength, mobility, mode, onModeChange }: Prop
             {unmapped.length} unmapped exercise{unmapped.length !== 1 ? 's' : ''}
           </summary>
           <div className="mt-2 text-xs text-gray-600 space-y-0.5 pl-4">
-            {unmapped.map((ex) => <div key={ex}>{ex}</div>)}
+            {unmapped.map((u) => <div key={u.name}>{u.name}</div>)}
           </div>
         </details>
       )}

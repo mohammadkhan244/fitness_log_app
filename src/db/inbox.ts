@@ -193,10 +193,11 @@ export async function exportWeekToNotion(week: number): Promise<string> {
 // ─── JSON backup ──────────────────────────────────────────────────────────────
 
 export async function buildBackupJson(): Promise<string> {
-  const [sets, inbox, aliases] = await Promise.all([
+  const [sets, inbox, aliases, muscleOverrides] = await Promise.all([
     db.sets.toArray(),
     db.inbox.toArray(),
     db.exerciseAliases.toArray(),
+    db.exerciseMuscleOverrides.toArray(),
   ]);
-  return JSON.stringify({ exportedAt: new Date().toISOString(), sets, inbox, aliases }, null, 2);
+  return JSON.stringify({ exportedAt: new Date().toISOString(), sets, inbox, aliases, muscleOverrides }, null, 2);
 }

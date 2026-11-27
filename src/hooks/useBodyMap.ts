@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
+import { normalizeExerciseName } from '../utils/normalizeExerciseName';
 
 // ─── Keyword → muscle maps ────────────────────────────────────────────────────
 
@@ -291,7 +292,7 @@ function isMobilitySet(s: { unit?: string; load?: number; category?: string }): 
 export interface BodyMapData {
   muscleSets: Map<Muscle, number>;
   muscleExercises: Map<Muscle, string[]>;
-  unmapped: string[];
+  unmapped: Array<{ name: string; sets: number }>;
 }
 
 export interface BodyMapViews {
@@ -303,9 +304,10 @@ export interface BodyMapViews {
 
 export function useBodyMap(): BodyMapViews {
   const result = useLiveQuery(async () => {
-    const [sets, aliasRows] = await Promise.all([
+    const [sets, aliasRows, overrideRows] = await Promise.all([
       db.sets.toArray(),
       db.exerciseAliases.toArray(),
+      db.exerciseMuscleOverrides.toArray(),
     ]);
 
     const aliasMap = new Map(
@@ -318,40 +320,74 @@ export function useBodyMap(): BodyMapViews {
       return aliasMap.get(name.toLowerCase()) ?? name;
     };
 
+    const overrideMap = new Map(overrideRows.map((o) => [o.normalizedName, o]));
+
     const sMuscleSets = new Map<Muscle, number>();
     const sMuscleExercises = new Map<Muscle, Set<string>>();
-    const sUnmapped = new Set<string>();
+    const sUnmapped = new Map<string, number>();
 
     const mMuscleSets = new Map<Muscle, number>();
     const mMuscleExercises = new Map<Muscle, Set<string>>();
-    const mUnmapped = new Set<string>();
+    const mUnmapped = new Map<string, number>();
 
     for (const s of sets) {
       if (!s.exercise) continue;
       const resolved = resolve(s.exercise);
+      const normalized = normalizeExerciseName(resolved);
+      const override = overrideMap.get(normalized);
 
       if (isMobilitySet(s)) {
-        const muscles = mapExerciseToMobilityMuscles(resolved);
-        if (muscles.length === 0) {
-          mUnmapped.add(resolved);
-        } else {
-          for (const m of muscles) {
+        if (override) {
+          for (const m of override.primaryMuscles as Muscle[]) {
             mMuscleSets.set(m, (mMuscleSets.get(m) ?? 0) + 1);
             const exSet = mMuscleExercises.get(m) ?? new Set<string>();
             exSet.add(resolved);
             mMuscleExercises.set(m, exSet);
           }
+          for (const m of override.secondaryMuscles as Muscle[]) {
+            mMuscleSets.set(m, (mMuscleSets.get(m) ?? 0) + 0.5);
+            const exSet = mMuscleExercises.get(m) ?? new Set<string>();
+            exSet.add(resolved);
+            mMuscleExercises.set(m, exSet);
+          }
+        } else {
+          const muscles = mapExerciseToMobilityMuscles(resolved);
+          if (muscles.length === 0) {
+            mUnmapped.set(resolved, (mUnmapped.get(resolved) ?? 0) + 1);
+          } else {
+            for (const m of muscles) {
+              mMuscleSets.set(m, (mMuscleSets.get(m) ?? 0) + 1);
+              const exSet = mMuscleExercises.get(m) ?? new Set<string>();
+              exSet.add(resolved);
+              mMuscleExercises.set(m, exSet);
+            }
+          }
         }
       } else {
-        const muscles = mapExerciseToMuscles(resolved);
-        if (muscles.length === 0) {
-          sUnmapped.add(resolved);
-        } else {
-          for (const m of muscles) {
+        if (override) {
+          for (const m of override.primaryMuscles as Muscle[]) {
             sMuscleSets.set(m, (sMuscleSets.get(m) ?? 0) + 1);
             const exSet = sMuscleExercises.get(m) ?? new Set<string>();
             exSet.add(resolved);
             sMuscleExercises.set(m, exSet);
+          }
+          for (const m of override.secondaryMuscles as Muscle[]) {
+            sMuscleSets.set(m, (sMuscleSets.get(m) ?? 0) + 0.5);
+            const exSet = sMuscleExercises.get(m) ?? new Set<string>();
+            exSet.add(resolved);
+            sMuscleExercises.set(m, exSet);
+          }
+        } else {
+          const muscles = mapExerciseToMuscles(resolved);
+          if (muscles.length === 0) {
+            sUnmapped.set(resolved, (sUnmapped.get(resolved) ?? 0) + 1);
+          } else {
+            for (const m of muscles) {
+              sMuscleSets.set(m, (sMuscleSets.get(m) ?? 0) + 1);
+              const exSet = sMuscleExercises.get(m) ?? new Set<string>();
+              exSet.add(resolved);
+              sMuscleExercises.set(m, exSet);
+            }
           }
         }
       }
@@ -363,20 +399,25 @@ export function useBodyMap(): BodyMapViews {
       return out;
     }
 
+    const toUnmappedList = (map: Map<string, number>) =>
+      Array.from(map.entries())
+        .map(([name, sets]) => ({ name, sets }))
+        .sort((a, b) => a.name.localeCompare(b.name));
+
     return {
       strength: {
         muscleSets: sMuscleSets,
         muscleExercises: toList(sMuscleExercises),
-        unmapped: Array.from(sUnmapped).sort(),
+        unmapped: toUnmappedList(sUnmapped),
       },
       mobility: {
         muscleSets: mMuscleSets,
         muscleExercises: toList(mMuscleExercises),
-        unmapped: Array.from(mUnmapped).sort(),
+        unmapped: toUnmappedList(mUnmapped),
       },
     };
   }, []);
 
-  const empty: BodyMapData = { muscleSets: new Map(), muscleExercises: new Map(), unmapped: [] };
+  const empty: BodyMapData = { muscleSets: new Map(), muscleExercises: new Map(), unmapped: [] as Array<{ name: string; sets: number }> };
   return result ?? { strength: empty, mobility: empty };
 }

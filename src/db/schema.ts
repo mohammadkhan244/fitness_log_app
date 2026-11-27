@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { CachedExercise, ExerciseAlias, ExerciseSet, InboxEntry, Meta } from '../types';
+import type { CachedExercise, ExerciseAlias, ExerciseMuscleOverride, ExerciseSet, InboxEntry, Meta } from '../types';
 
 class FitnessDB extends Dexie {
   sets!: EntityTable<ExerciseSet, 'id'>;
@@ -7,6 +7,7 @@ class FitnessDB extends Dexie {
   meta!: EntityTable<Meta, 'key'>;
   exerciseAliases!: EntityTable<ExerciseAlias, 'id'>;
   inbox!: EntityTable<InboxEntry, 'id'>;
+  exerciseMuscleOverrides!: EntityTable<ExerciseMuscleOverride, 'id'>;
 
   constructor() {
     super('fitness2');
@@ -33,6 +34,15 @@ class FitnessDB extends Dexie {
       meta: 'key',
       exerciseAliases: '++id, alias',
       inbox: '++id, clientId, syncedAt, week, createdAt',
+    });
+    // v5: add exerciseMuscleOverrides table
+    this.version(5).stores({
+      sets: '++id, clientId, syncedAt, date, notionPageId, source, week',
+      exercises: '++id, &name',
+      meta: 'key',
+      exerciseAliases: '++id, alias',
+      inbox: '++id, clientId, syncedAt, week, createdAt',
+      exerciseMuscleOverrides: '++id, &normalizedName',
     });
   }
 }

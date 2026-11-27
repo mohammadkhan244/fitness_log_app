@@ -84,6 +84,18 @@ export interface ExerciseAlias {
   canonical: string;  // preferred name, e.g. "Bulgarian Split Squat" or "Tricep Dips"
 }
 
+export type MovementPattern = 'push' | 'pull' | 'hinge' | 'carry' | 'rotate' | 'other';
+
+export interface ExerciseMuscleOverride {
+  id?: number;
+  normalizedName: string;
+  displayName: string;
+  primaryMuscles: string[];
+  secondaryMuscles: string[];
+  movementPattern: MovementPattern;
+  createdAt: string;
+}
+
 export type InboxType = 'Thought' | 'Link' | 'Quote';
 
 export interface InboxEntry {
