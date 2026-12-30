@@ -52,9 +52,9 @@ export default function InsightsScreen({
 
       {/* Body map — mode is lifted here so the insights section below stays in sync */}
       <div>
-        <h2 className="text-sm font-semibold text-gray-200 mb-1">Muscle Volume Map</h2>
+        <h2 className="text-sm font-semibold text-gray-200 mb-1">Muscle map</h2>
         <p className="text-xs text-gray-400 mb-3">
-          Tap a region to see exercises. Toggle Strength / Mobility to switch lenses.
+          Tap a region to see exercises. Switch between Strength and Mobility views.
         </p>
         <BodyMap
           strength={strength}

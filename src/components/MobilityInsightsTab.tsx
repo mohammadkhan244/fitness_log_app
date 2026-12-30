@@ -62,7 +62,7 @@ function generateMobilityInsights(
       priority: zeroKey.length >= 3 ? 'high' : 'medium',
       title: `${zeroKey.length} high-priority mobility area${zeroKey.length > 1 ? 's' : ''} untouched`,
       detail: zeroKey.join(', '),
-      insight: `${zeroKey.join(' and ')} ${zeroKey.length === 1 ? 'has' : 'have'} zero logged flexibility sessions — these are the areas most likely to become silent range-of-motion ceilings. The body adapts to the ranges it's regularly exposed to; without direct work here, loaded strength patterns slowly narrow the available range instead of expanding it.`,
+      insight: `${zeroKey.join(' and ')} ${zeroKey.length === 1 ? 'has' : 'have'} zero flexibility sessions logged. These are the areas most likely to get stiff quietly. Your body keeps only the range you use. Skipping these shrinks what you can do over time.`,
       muscles: zeroKey,
       exercises: zeroKey.flatMap((m) => (MOBILITY_EXERCISES[m] ?? []).slice(0, 1)),
     });
@@ -79,7 +79,7 @@ function generateMobilityInsights(
       priority: 'medium',
       title: `${loadedUntouched.length} muscle${loadedUntouched.length > 1 ? 's' : ''} loaded heavily but never stretched`,
       detail: loadedUntouched.map((m) => `${m} (${sSets.get(m)} sets)`).join(' · '),
-      insight: `Tissue loaded repeatedly through strength work without offsetting flexibility work adapts toward stiffness, not resilience — the force-producing range narrows over time. Stretch what you load; the strength ceiling follows the mobility ceiling.`,
+      insight: `Lifting a muscle without stretching it makes it tighter over time. The range where you can be strong shrinks. Stretch what you lift.`,
       muscles: loadedUntouched,
       exercises: loadedUntouched.flatMap((m) => (MOBILITY_EXERCISES[m] ?? []).slice(0, 1)).slice(0, 3),
     });
@@ -93,7 +93,7 @@ function generateMobilityInsights(
         priority: 'low',
         title: `Mobility sessions are ${pct}% of strength volume`,
         detail: `${totalMobility} mobility sessions vs ${totalStrength} strength sets — most coaches recommend 5–10%.`,
-        insight: `At ${pct}%, mobility work is outpaced by strength volume ${Math.round(totalStrength / Math.max(1, totalMobility))}× over. The Scientist principle of structural longevity depends on tissue being both loaded and lengthened — one without the other compounds silently.`,
+        insight: `At ${pct}%, your flexibility work is ${Math.round(totalStrength / Math.max(1, totalMobility))}× less than your strength work. Lifting without stretching slowly tightens everything up.`,
         muscles: [],
       });
     } else {
@@ -101,7 +101,7 @@ function generateMobilityInsights(
         priority: 'good',
         title: `Mobility-to-strength ratio: ${pct}%`,
         detail: `${totalMobility} mobility sessions vs ${totalStrength} strength sets — within the healthy 5–10% range.`,
-        insight: `At ${pct}%, flexibility work is keeping pace with strength volume. Tissue is being loaded and lengthened proportionally — structural resilience is building alongside strength output rather than eroding under it.`,
+        insight: `At ${pct}%, your flexibility work is keeping up with your strength work. Your body is being both strengthened and lengthened. That's the right balance.`,
         muscles: [],
       });
     }
@@ -116,7 +116,7 @@ function generateMobilityInsights(
       priority: 'medium',
       title: `Mobility coverage: ${covered} of ${total} muscle groups`,
       detail: `Most sessions are concentrated in a few areas. Rotating through more regions catches tightness before it becomes a training ceiling.`,
-      insight: `${covered}/${total} muscle groups have any flexibility work — concentrated mobility training builds local range but leaves the surrounding kinetic chain rigid. Joints that aren't periodically taken through full range slowly lose access to it.`,
+      insight: `${covered} out of ${total} muscle groups have any flexibility work. Stretching only a few areas leaves the rest getting stiffer. Areas you don't move through eventually lose that range.`,
       muscles: PRIORITY_ORDER.filter((m) => (mSets.get(m) ?? 0) === 0).slice(0, 5),
     });
   } else if (totalMobility > 0 && covered >= 10) {
@@ -124,7 +124,7 @@ function generateMobilityInsights(
       priority: 'good',
       title: `Broad mobility coverage: ${covered} of ${total} muscle groups`,
       detail: `Flexibility work is distributed across most of the body.`,
-      insight: `${covered}/${total} muscle groups have logged flexibility work — broad coverage keeps the full kinetic chain supple and prevents isolated stiffness from becoming a force-leak in compound movements.`,
+      insight: `${covered} out of ${total} muscle groups have flexibility work logged. Good spread. Stretching broadly keeps everything working together.`,
       muscles: [],
     });
   }
@@ -145,7 +145,7 @@ export default function MobilityInsightsTab({ strength, mobility }: Props) {
   if (totalMobility === 0) {
     return (
       <p className="text-xs text-gray-400 py-4 text-center">
-        No mobility sessions logged yet. Log timed holds or stretches (seconds/minutes, no load) with any category to see insights here.
+        No stretching or holds logged yet. Log timed exercises (seconds or minutes, no weight) to see mobility insights.
       </p>
     );
   }

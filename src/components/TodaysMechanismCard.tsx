@@ -107,7 +107,7 @@ export default function TodaysMechanismCard({
         {isNotification && (
           <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse flex-shrink-0" />
         )}
-        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Today's mechanism</p>
+        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Today's skill focus</p>
       </div>
 
       {/* Capability name + status badge */}
@@ -133,7 +133,7 @@ export default function TodaysMechanismCard({
           onClick={() => onNavigateToCapabilities?.(capability.id)}
           className="text-xs text-gray-400 hover:text-gray-300 active:text-gray-200 transition-colors"
         >
-          View in Capabilities →
+          See in Capabilities →
         </button>
         {hasSources && (
           <button
@@ -141,7 +141,7 @@ export default function TodaysMechanismCard({
             onClick={() => onNavigateToScience?.(capability.id)}
             className="text-xs text-indigo-400 hover:text-indigo-300 active:text-indigo-200 transition-colors"
           >
-            Learn the mechanism →
+            See the science →
           </button>
         )}
       </div>

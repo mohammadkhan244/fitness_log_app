@@ -26,7 +26,7 @@ export default function ScienceScreen({ targetId }: { targetId?: string }) {
   return (
     <div className="max-w-lg mx-auto p-4 pb-8 space-y-8">
       <p className="text-xs text-gray-400">
-        The biology behind each capability status. Every entry is tagged by source type — peer-reviewed research, coaching consensus, or a conclusion from your own training log.
+        Why each goal matters. Every note is tagged by where it comes from — research, coaching, or your own training log.
       </p>
 
       {withSources.map((cap) => (

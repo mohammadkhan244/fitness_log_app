@@ -44,6 +44,6 @@ it('a crash in one tab leaves the others usable', async () => {
   await user.click(screen.getByRole('button', { name: /^Insights/ }));
   expect(await screen.findByText('This screen hit a problem')).toBeTruthy();
   await user.click(screen.getByRole('button', { name: /^Science/ }));
-  expect(await screen.findByText(/biology behind/)).toBeTruthy();
+  expect(await screen.findByText(/Why each goal matters/)).toBeTruthy();
   expect(screen.getByRole('button', { name: /^Log/ })).toBeTruthy();
 });
