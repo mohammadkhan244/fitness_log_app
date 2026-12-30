@@ -1,4 +1,6 @@
 import type { BodyMapData, Muscle } from '../hooks/useBodyMap';
+import { MUSCLE_MOBILITY_FALLBACK } from '../config/muscleMetadata';
+import { getSuggestedExercises } from '../utils/getSuggestedExercises';
 
 interface Props {
   strength: BodyMapData;
@@ -24,22 +26,6 @@ const PRIORITY_ORDER: Muscle[] = [
   'Quads', 'Lats', 'Chest', 'Triceps', 'Biceps', 'Rear Delts', 'Traps', 'Core',
 ];
 
-const MOBILITY_EXERCISES: Partial<Record<Muscle, string[]>> = {
-  'Hip Flexors': ['90/90 hip stretch', 'Couch stretch', 'Kneeling lunge stretch'],
-  'Hamstrings':  ['Pancake stretch', 'Standing forward fold', 'Single-leg hamstring stretch'],
-  'Lower Back':  ["Child's pose", 'Cat-cow', 'Jefferson curl (unloaded)'],
-  'Shoulders':   ['Doorway stretch', 'Thread the needle', 'Cross-body shoulder stretch'],
-  'Upper Back':  ['Thread the needle', 'Thoracic rotation', 'Book openings'],
-  'Calves':      ['Standing calf stretch', 'Ankle mobility circles', 'Downward dog'],
-  'Forearms':    ['Wrist extension stretch', 'Prayer stretch', 'Wrist circles'],
-  'Glutes':      ['Pigeon pose', '90/90 hip rotation', 'Figure-four stretch'],
-  'Quads':       ['Couch stretch', 'Standing quad stretch', 'Lying quad stretch'],
-  'Lats':        ['Lat stretch (overhead)', 'Side bend stretch', "Child's pose"],
-  'Chest':       ['Doorway chest stretch', 'Pec stretch on floor'],
-  'Core':        ['Cobra pose', 'Standing back bend', 'Side stretch'],
-  'Traps':       ['Neck side stretch', 'Levator scapulae stretch'],
-};
-
 function generateMobilityInsights(
   strength: BodyMapData,
   mobility: BodyMapData,
@@ -58,13 +44,16 @@ function generateMobilityInsights(
   const zeroKey = keyMuscles.filter((m) => (mSets.get(m) ?? 0) === 0);
 
   if (zeroKey.length > 0) {
+    const exs = zeroKey.flatMap((m) =>
+      getSuggestedExercises(m, mobility, MUSCLE_MOBILITY_FALLBACK[m] ?? [], 1),
+    );
     suggestions.push({
       priority: zeroKey.length >= 3 ? 'high' : 'medium',
       title: `${zeroKey.length} high-priority mobility area${zeroKey.length > 1 ? 's' : ''} untouched`,
       detail: zeroKey.join(', '),
       insight: `${zeroKey.join(' and ')} ${zeroKey.length === 1 ? 'has' : 'have'} zero flexibility sessions logged. These are the areas most likely to get stiff quietly. Your body keeps only the range you use. Skipping these shrinks what you can do over time.`,
       muscles: zeroKey,
-      exercises: zeroKey.flatMap((m) => (MOBILITY_EXERCISES[m] ?? []).slice(0, 1)),
+      exercises: exs,
     });
   }
 
@@ -75,13 +64,16 @@ function generateMobilityInsights(
   );
 
   if (loadedUntouched.length > 0) {
+    const exs = loadedUntouched.flatMap((m) =>
+      getSuggestedExercises(m, mobility, MUSCLE_MOBILITY_FALLBACK[m] ?? [], 1),
+    ).slice(0, 3);
     suggestions.push({
       priority: 'medium',
       title: `${loadedUntouched.length} muscle${loadedUntouched.length > 1 ? 's' : ''} loaded heavily but never stretched`,
       detail: loadedUntouched.map((m) => `${m} (${sSets.get(m)} sets)`).join(' · '),
       insight: `Lifting a muscle without stretching it makes it tighter over time. The range where you can be strong shrinks. Stretch what you lift.`,
       muscles: loadedUntouched,
-      exercises: loadedUntouched.flatMap((m) => (MOBILITY_EXERCISES[m] ?? []).slice(0, 1)).slice(0, 3),
+      exercises: exs,
     });
   }
 

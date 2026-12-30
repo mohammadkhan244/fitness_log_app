@@ -302,6 +302,8 @@ function isMobilitySet(s: { unit?: string; load?: number; category?: string }): 
 export interface BodyMapData {
   muscleSets: Map<Muscle, number>;
   muscleExercises: Map<Muscle, string[]>;
+  /** Per muscle: exercises ordered most-recent first, split by role in that muscle. */
+  muscleExercisesOrdered: Map<Muscle, { primary: string[]; secondary: string[] }>;
   unmapped: Array<{ name: string; sets: number }>;
 }
 
@@ -341,7 +343,25 @@ export function computeBodyMap(
 
   const conflicts = new Map<string, string>(); // one line per exercise, not per set
 
-  for (const s of sets) {
+  // Track primary/secondary per muscle, ordered most-recent-first (insertion order kept).
+  // Key = normalizedName so "Pull-ups" and "Pullups" deduplicate.
+  type OrderedTrack = Map<Muscle, Map<string, string>>; // normKey → displayName
+  const sPrimTrack: OrderedTrack = new Map();
+  const sSecTrack: OrderedTrack = new Map();
+  const mPrimTrack: OrderedTrack = new Map();
+  const mSecTrack: OrderedTrack = new Map();
+
+  function trackExercise(track: OrderedTrack, muscle: Muscle, displayName: string) {
+    const key = normalizeExerciseName(displayName);
+    let m = track.get(muscle);
+    if (!m) { m = new Map(); track.set(muscle, m); }
+    if (!m.has(key)) m.set(key, displayName);
+  }
+
+  // Sort date-desc so first-seen = most recent.
+  const sortedSets = [...sets].sort((a, b) => b.date.localeCompare(a.date));
+
+  for (const s of sortedSets) {
     if (!s.exercise) continue;
     const resolved = resolve(s.exercise);
     const normalized = normalizeExerciseName(resolved);
@@ -386,12 +406,14 @@ export function computeBodyMap(
           const exSet = mMuscleExercises.get(m) ?? new Set<string>();
           exSet.add(resolved);
           mMuscleExercises.set(m, exSet);
+          trackExercise(mPrimTrack, m, resolved);
         }
         for (const m of muscleSource.secondaryMuscles as Muscle[]) {
           mMuscleSets.set(m, (mMuscleSets.get(m) ?? 0) + 0.5);
           const exSet = mMuscleExercises.get(m) ?? new Set<string>();
           exSet.add(resolved);
           mMuscleExercises.set(m, exSet);
+          trackExercise(mSecTrack, m, resolved);
         }
       } else {
         const muscles = mapExerciseToMobilityMuscles(resolved);
@@ -405,6 +427,7 @@ export function computeBodyMap(
             const exSet = mMuscleExercises.get(m) ?? new Set<string>();
             exSet.add(resolved);
             mMuscleExercises.set(m, exSet);
+            trackExercise(mPrimTrack, m, resolved);
           }
         }
       }
@@ -415,12 +438,14 @@ export function computeBodyMap(
           const exSet = sMuscleExercises.get(m) ?? new Set<string>();
           exSet.add(resolved);
           sMuscleExercises.set(m, exSet);
+          trackExercise(sPrimTrack, m, resolved);
         }
         for (const m of muscleSource.secondaryMuscles as Muscle[]) {
           sMuscleSets.set(m, (sMuscleSets.get(m) ?? 0) + 0.5);
           const exSet = sMuscleExercises.get(m) ?? new Set<string>();
           exSet.add(resolved);
           sMuscleExercises.set(m, exSet);
+          trackExercise(sSecTrack, m, resolved);
         }
       } else {
         const muscles = mapExerciseToMuscles(resolved);
@@ -434,6 +459,7 @@ export function computeBodyMap(
             const exSet = sMuscleExercises.get(m) ?? new Set<string>();
             exSet.add(resolved);
             sMuscleExercises.set(m, exSet);
+            trackExercise(sPrimTrack, m, resolved);
           }
         }
       }
@@ -451,15 +477,29 @@ export function computeBodyMap(
       .map(([name, sets]) => ({ name, sets }))
       .sort((a, b) => a.name.localeCompare(b.name));
 
+  function buildOrdered(prim: OrderedTrack, sec: OrderedTrack): Map<Muscle, { primary: string[]; secondary: string[] }> {
+    const result = new Map<Muscle, { primary: string[]; secondary: string[] }>();
+    const allMuscles = new Set([...prim.keys(), ...sec.keys()]);
+    for (const m of allMuscles) {
+      result.set(m, {
+        primary: Array.from((prim.get(m) ?? new Map()).values()),
+        secondary: Array.from((sec.get(m) ?? new Map()).values()),
+      });
+    }
+    return result;
+  }
+
   return {
     strength: {
       muscleSets: sMuscleSets,
       muscleExercises: toList(sMuscleExercises),
+      muscleExercisesOrdered: buildOrdered(sPrimTrack, sSecTrack),
       unmapped: toUnmappedList(sUnmapped),
     },
     mobility: {
       muscleSets: mMuscleSets,
       muscleExercises: toList(mMuscleExercises),
+      muscleExercisesOrdered: buildOrdered(mPrimTrack, mSecTrack),
       unmapped: toUnmappedList(mUnmapped),
     },
     patternConflicts: Array.from(conflicts, ([exercise, detail]) => ({ exercise, detail })),
@@ -496,6 +536,6 @@ export function useBodyMap(): BodyMapViews {
     return computeBodyMap(sets, aliasRows, overrideRows);
   }, []);
 
-  const empty: BodyMapData = { muscleSets: new Map(), muscleExercises: new Map(), unmapped: [] as Array<{ name: string; sets: number }> };
+  const empty: BodyMapData = { muscleSets: new Map(), muscleExercises: new Map(), muscleExercisesOrdered: new Map(), unmapped: [] as Array<{ name: string; sets: number }> };
   return result ?? { strength: empty, mobility: empty, patternConflicts: [] };
 }

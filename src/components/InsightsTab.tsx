@@ -3,6 +3,9 @@ import { MUSCLE_LIST } from '../hooks/useBodyMap';
 import { useCapabilities } from '../hooks/useCapabilities';
 import type { CapabilityResult } from '../hooks/useCapabilities';
 import type { DashboardData } from '../hooks/useDashboardData';
+import { MUSCLE_META } from '../config/muscleMetadata';
+import { getSuggestedExercises } from '../utils/getSuggestedExercises';
+import { normalizeExerciseName } from '../utils/normalizeExerciseName';
 
 // Capability IDs that, when Demonstrated or Confirmed Transfer, suppress a
 // specific neglected-structural-muscle Tip card in Training Insights.
@@ -43,25 +46,6 @@ interface Suggestion {
   exercises?: string[];
 }
 
-const SUGGESTED_EXERCISES: Partial<Record<Muscle, string[]>> = {
-  Shoulders:    ['Handstand practice', 'Pike push-ups', 'OHP / Sandbag military press'],
-  Chest:        ['Dips', 'Push-up variations', 'Slow dips'],
-  Triceps:      ['Dip bar tricep extensions', 'Tricep pushdowns', 'Diamond push-ups'],
-  Biceps:       ['Pull-ups', 'Chinups', 'TRX / ring rows'],
-  Forearms:     ['Dead hang L-sit', 'Farmer carries', 'Dead hangs'],
-  Core:         ['Hollow body holds', 'L-sit hold', 'Planks', 'Russian twists'],
-  Lats:         ['Pull-ups (weighted)', 'Lat pulldowns', 'Ring rows'],
-  'Upper Back': ['Full body inverted rows', 'Cable rows', 'TRX rows'],
-  Traps:        ['Face pulls', 'Band pull-aparts', 'Shrugs'],
-  'Rear Delts': ['Reverse flys', 'Face pulls', 'Band pull-aparts'],
-  'Lower Back': ['Jefferson curl', 'Good mornings', 'Bird dog', 'Superman'],
-  'Hip Flexors':['Psoas leg raises', 'Hanging knee raises', 'Mountain climbers'],
-  Glutes:       ['Single-leg glute bridges', 'Bulgarian split squats', 'Hip thrusts'],
-  Quads:        ['Squats', 'Bulgarian split squats', 'Sissy squats', 'Lunges'],
-  Hamstrings:   ['Nordic curls', 'Single-leg RDLs', 'Lying / band leg curls'],
-  Calves:       ['Calf raises', 'Single-leg calf raises', 'Jump rope', 'Sprint protocol'],
-};
-
 // One-sentence alter-ego lines, keyed by the muscle for neglected-structural section
 const NEGLECTED_ALTER_EGO: Partial<Record<Muscle, (sets: number, pctOfAvg: number) => string>> = {
   'Lower Back': (sets, pctOfAvg) =>
@@ -74,11 +58,28 @@ const NEGLECTED_ALTER_EGO: Partial<Record<Muscle, (sets: number, pctOfAvg: numbe
     `Your forearms got ${sets} sets — ${pctOfAvg}% of your average muscle. Your grip connects everything. No matter how strong your back and biceps are, weak forearms limit how much of that strength you can actually use on pulls and carries.`,
 };
 
+/** Collect up to `limit` unique exercises from several muscles, your logged ones first. */
+function pickExercises(muscles: Muscle[], bodyMap: BodyMapData, limit = 4): string[] {
+  const result: string[] = [];
+  const seen = new Set<string>();
+  for (const m of muscles) {
+    for (const ex of getSuggestedExercises(m, bodyMap, MUSCLE_META[m]?.exercises ?? [])) {
+      const key = normalizeExerciseName(ex);
+      if (!seen.has(key) && result.length < limit) {
+        seen.add(key);
+        result.push(ex);
+      }
+    }
+  }
+  return result;
+}
+
 function generateSuggestions(
-  muscleSets: Map<Muscle, number>,
+  bodyMap: BodyMapData,
   totalSets: number,
   suppressed: Set<Muscle> = new Set(),
 ): Suggestion[] {
+  const { muscleSets } = bodyMap;
   const suggestions: Suggestion[] = [];
   if (totalSets === 0) return suggestions;
 
@@ -98,7 +99,7 @@ function generateSuggestions(
         detail: highPriority.join(', '),
         alterEgoLine: `Across ${totalSets} total sets, ${highPriority.join(' and ')} ${highPriority.length === 1 ? 'has' : 'have'} never been trained. Tendons (the tissue connecting muscles to bones) adapt 8–12 weeks slower than muscle. That gap quietly grows until something gives.`,
         muscles: highPriority,
-        exercises: highPriority.flatMap((m) => (SUGGESTED_EXERCISES[m] ?? []).slice(0, 1)),
+        exercises: pickExercises(highPriority, bodyMap, highPriority.length),
       });
     }
     const rest = untrained.filter((m) => !structural.includes(m));
@@ -128,7 +129,7 @@ function generateSuggestions(
         detail: `Push: ${pushSets} sets · Pull: ${pullSets} sets. Heavy push-dominant training strains shoulder joints over time.`,
         alterEgoLine: `At ${ratio.toFixed(1)}× (${pushSets} push vs ${pullSets} pull sets), you're pushing far more than pulling. The muscles in front are growing faster than the ones in back can support. This often leads to shoulder pain over time.`,
         muscles: ['Lats', 'Upper Back', 'Rear Delts'],
-        exercises: ['Pull-ups (weighted)', 'Full body inverted rows', 'Face pulls', 'Ring rows'],
+        exercises: pickExercises(['Lats', 'Upper Back', 'Rear Delts'], bodyMap),
       });
     } else if (ratio < 0.7) {
       suggestions.push({
@@ -137,7 +138,7 @@ function generateSuggestions(
         detail: `Pull: ${pullSets} sets · Push: ${pushSets} sets. Balance with more pressing work.`,
         alterEgoLine: `At ${(1 / ratio).toFixed(1)}× (${pullSets} pull vs ${pushSets} push sets), you're pulling more than pushing. Add more pressing exercises to stay balanced.`,
         muscles: ['Chest', 'Triceps', 'Shoulders'],
-        exercises: ['Dips', 'Push-up variations', 'OHP / Pike push-ups'],
+        exercises: pickExercises(['Chest', 'Shoulders', 'Triceps'], bodyMap),
       });
     } else {
       suggestions.push({
@@ -163,7 +164,7 @@ function generateSuggestions(
         detail: `Quads: ${quadSets} sets · Hamstrings: ${hamSets} sets. This ratio is a common cause of knee and lower-back issues.`,
         alterEgoLine: `At ${ratio.toFixed(1)}× (${quadSets} quad vs ${hamSets} hamstring sets), your front thigh is way ahead of the back. This is a common cause of knee and lower-back problems. Add more hamstring work.`,
         muscles: ['Hamstrings', 'Lower Back'],
-        exercises: ['Nordic curls', 'Single-leg RDLs', 'Good mornings', 'Band leg curls'],
+        exercises: pickExercises(['Hamstrings', 'Lower Back'], bodyMap),
       });
     } else if (ratio < 0.6) {
       suggestions.push({
@@ -172,7 +173,7 @@ function generateSuggestions(
         detail: `Hamstrings: ${hamSets} sets · Quads: ${quadSets} sets. Add more squat variations.`,
         alterEgoLine: `At ${(1 / ratio).toFixed(1)}× (${hamSets} hamstring vs ${quadSets} quad sets), your hamstrings are ahead. Add squats or lunges to balance it out.`,
         muscles: ['Quads'],
-        exercises: ['Bulgarian split squats', 'Squats', 'Sissy squats'],
+        exercises: pickExercises(['Quads'], bodyMap),
       });
     } else {
       suggestions.push({
@@ -199,7 +200,7 @@ function generateSuggestions(
       detail: `Anterior (quads/core/chest): ${anteriorSets} sets · Posterior (hamstrings/glutes/lower back): ${posteriorSets} sets.`,
       alterEgoLine: `Your front muscles (quads, core, chest) are ${paRatio.toFixed(1)}× ahead of your back muscles (hamstrings, glutes, lower back) — ${anteriorSets} vs ${posteriorSets} sets. Add more work for your back half to stay balanced.`,
       muscles: ['Lower Back', 'Glutes', 'Hamstrings'],
-      exercises: ['Jefferson curl', 'Single-leg glute bridges', 'Good mornings', 'Nordic curls'],
+      exercises: pickExercises(['Lower Back', 'Glutes', 'Hamstrings'], bodyMap),
     });
   }
 
@@ -214,7 +215,7 @@ function generateSuggestions(
       detail: `Core + Hip Flexors are ${Math.round(corePct * 100)}% of total sets — below the 6–10% range typical for calisthenics.`,
       alterEgoLine: `Your core got ${Math.round(corePct * 100)}% of total sets — below the 6–10% that works for most people. A weak core makes every other exercise less effective. Everything runs through your midsection.`,
       muscles: ['Core', 'Hip Flexors'],
-      exercises: ['Hollow body holds', 'L-sit hold', 'Planks', 'Dragon flag progressions'],
+      exercises: pickExercises(['Core', 'Hip Flexors'], bodyMap),
     });
   }
 
@@ -239,7 +240,7 @@ function generateSuggestions(
           ? egoFn(sets, pctOfAvg)
           : `${m} got ${sets} sets — ${pctOfAvg}% of your average muscle. This area supports many of your other exercises. A gap here holds everything back.`,
         muscles: [m],
-        exercises: (SUGGESTED_EXERCISES[m] ?? []).slice(0, 2),
+        exercises: getSuggestedExercises(m, bodyMap, MUSCLE_META[m]?.exercises ?? [], 2),
       });
     }
   }
@@ -255,7 +256,6 @@ const PRIORITY_STYLE: Record<Priority, { badge: string; border: string; label: s
 };
 
 export default function InsightsTab({ bodyMap, dashboard }: Props) {
-  const { muscleSets } = bodyMap;
   const capabilities = useCapabilities();
   const suppressed = buildSuppressedMuscles(capabilities);
 
@@ -270,7 +270,7 @@ export default function InsightsTab({ bodyMap, dashboard }: Props) {
     );
   }
 
-  const suggestions = generateSuggestions(muscleSets, dashboard.totalSets, suppressed);
+  const suggestions = generateSuggestions(bodyMap, dashboard.totalSets, suppressed);
 
   return (
     <div className="space-y-3">

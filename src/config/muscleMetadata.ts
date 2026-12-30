@@ -1,5 +1,25 @@
 import type { Muscle } from '../hooks/useBodyMap';
 
+/** Fallback stretch/hold suggestions shown when you have no history for a mobility muscle. */
+export const MUSCLE_MOBILITY_FALLBACK: Partial<Record<Muscle, string[]>> = {
+  'Hip Flexors': ['90/90 hip stretch', 'Couch stretch', 'Kneeling lunge stretch'],
+  'Hamstrings':  ['Pancake stretch', 'Standing forward fold', 'Single-leg hamstring stretch'],
+  'Lower Back':  ["Child's pose", 'Cat-cow', 'Jefferson curl (unloaded)'],
+  'Shoulders':   ['Thread the needle', 'Doorway chest stretch', 'Cross-body shoulder stretch'],
+  'Upper Back':  ['Thread the needle', 'Thoracic rotation', 'Book openings'],
+  'Calves':      ['Standing calf stretch', 'Ankle mobility circles', 'Downward dog'],
+  'Forearms':    ['Wrist extension stretch', 'Prayer stretch', 'Wrist circles'],
+  'Glutes':      ['Pigeon pose', '90/90 hip rotation', 'Figure-four stretch'],
+  'Quads':       ['Couch stretch', 'Standing quad stretch', 'Lying quad stretch'],
+  'Lats':        ["Lat stretch (overhead)", 'Side bend stretch', "Child's pose"],
+  'Chest':       ['Doorway chest stretch', 'Pec stretch on floor'],
+  'Core':        ['Cobra pose', 'Standing back bend', 'Side stretch'],
+  'Traps':       ['Neck side stretch', 'Levator scapulae stretch'],
+  'Rear Delts':  ['Cross-body shoulder stretch', 'Posterior shoulder stretch'],
+  'Biceps':      ['Bicep wall stretch', 'Doorway bicep stretch'],
+  'Triceps':     ['Overhead tricep stretch', 'Cross-body tricep stretch'],
+};
+
 export type MuscleRole = 'stabilizer' | 'mover';
 export type AlterEgo = 'Scientist' | 'Spider' | 'Guardian' | 'Primal Engine';
 
