@@ -1,7 +1,7 @@
 {
   "name": "fitness-log-app",
   "version": "0.1.0",
-  "description": "Personal training tracker \u2014 65-week tendon-first program",
+  "description": "Personal training tracker — 65-week tendon-first program",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,8 +9,8 @@
     "preview": "vite preview",
     "migrate": "tsx scripts/migrate.ts",
     "typecheck": "tsc --noEmit",
-    "test": "NODE_ENV=test vitest",
-    "test:unit": "NODE_ENV=test vitest run --reporter=dot",
+    "test": "cross-env NODE_ENV=test vitest",
+    "test:unit": "cross-env NODE_ENV=test vitest run --reporter=dot",
     "test:e2e": "playwright test",
     "verify": "npm run typecheck && npm run test:unit && npm run test:e2e",
     "prepare": "git config core.hooksPath .githooks || true"
@@ -31,6 +31,7 @@
     "@types/react-dom": "^19.3.0",
     "@vercel/node": "^13.0.1",
     "@vitejs/plugin-react": "^6.1.1",
+    "cross-env": "^10.1.0",
     "fake-indexeddb": "^6.2.9",
     "jsdom": "^31.3.0",
     "tailwindcss": "^4.3.3",
