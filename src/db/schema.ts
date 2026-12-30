@@ -10,7 +10,11 @@ class FitnessDB extends Dexie {
   exerciseMuscleOverrides!: EntityTable<ExerciseMuscleOverride, 'id'>;
 
   constructor() {
-    super('fitness2');
+    // cache: 'disabled' is deliberate. Dexie 4's live-query cache stores a null
+    // op when a write fails (e.g. a duplicate name), and the next live query then
+    // crashes with "Cannot read properties of null (reading 'type')". Live
+    // queries still update without it. Covered by tests/unit/exerciseNames.test.ts.
+    super('fitness2', { cache: 'disabled' });
     this.version(1).stores({
       sets: '++id, clientId, syncedAt, date',
       exercises: '++id, &name',

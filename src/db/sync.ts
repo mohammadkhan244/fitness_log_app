@@ -1,15 +1,10 @@
 import { notionProxy } from '../api/proxy';
 import type { Category, Cause, DayStatus, Domain, Equipment, ExerciseSet, JointType, Side, Unit } from '../types';
+import { weekFromDate } from '../utils/dates';
 import { db } from './schema';
 
 const DS_ID = import.meta.env.VITE_WORKOUT_LOG_DATA_SOURCE_ID as string;
-const PROGRAM_START_MS = new Date('2025-06-23T00:00:00').getTime();
 
-function weekFromDate(date: string): number {
-  const d = new Date(date + 'T12:00:00').getTime();
-  const days = Math.floor((d - PROGRAM_START_MS) / (1000 * 60 * 60 * 24));
-  return Math.max(1, Math.floor(days / 7) + 1);
-}
 
 // ─── Push local entries to Notion ────────────────────────────────────────────
 
@@ -32,29 +27,45 @@ function buildDetailString(
   return parts.length > 0 ? parts.join(' | ') : undefined;
 }
 
-function toNotionPage(e: ExerciseSet): object {
+function toNotionProperties(e: ExerciseSet): Record<string, unknown> {
   const noteStr = buildNotesString(e.load, e.notes);
   const detailStr = buildDetailString(e.side, e.rpe, e.joint, e.jointAngle);
   return {
+    Exercise: { title: [{ text: { content: e.exercise } }] },
+    Date: { date: { start: e.date } },
+    ...(e.week != null && { Week: { number: e.week } }),
+    Year: { select: { name: e.date.slice(0, 4) } },
+    Category: { select: { name: e.category || 'General' } },
+    ...(e.value != null && { Value: { number: e.value } }),
+    ...(e.unit && e.unit !== 'none' && { Unit: { select: { name: e.unit } } }),
+    ...(e.domain && { Domain: { select: { name: e.domain } } }),
+    ...(e.equipment && { Equipment: { select: { name: e.equipment } } }),
+    ...(e.dayStatus && { 'Day Status': { select: { name: e.dayStatus } } }),
+    ...(e.cause && { Cause: { select: { name: e.cause } } }),
+    ...(e.fatigue != null && { Fatigue: { number: e.fatigue } }),
+    ...(detailStr && { Detail: { rich_text: [{ text: { content: detailStr } }] } }),
+    ...(e.set != null && { Set: { number: e.set } }),
+    ...(noteStr && { Notes: { rich_text: [{ text: { content: noteStr } }] } }),
+  };
+}
+
+export function toNotionPage(e: ExerciseSet): { parent: object; properties: Record<string, unknown> } {
+  return {
     parent: { type: 'data_source_id', data_source_id: DS_ID },
     properties: {
-      Exercise: { title: [{ text: { content: e.exercise } }] },
-      Date: { date: { start: e.date } },
-      ...(e.week != null && { Week: { number: e.week } }),
-      Year: { select: { name: String(new Date(e.date + 'T12:00:00').getFullYear()) } },
-      Category: { select: { name: e.category || 'General' } },
-      ...(e.value != null && { Value: { number: e.value } }),
-      ...(e.unit && e.unit !== 'none' && { Unit: { select: { name: e.unit } } }),
-      ...(e.domain && { Domain: { select: { name: e.domain } } }),
-      ...(e.equipment && { Equipment: { select: { name: e.equipment } } }),
-      ...(e.dayStatus && { 'Day Status': { select: { name: e.dayStatus } } }),
-      ...(e.cause && { Cause: { select: { name: e.cause } } }),
-      ...(e.fatigue != null && { Fatigue: { number: e.fatigue } }),
-      ...(detailStr && { Detail: { rich_text: [{ text: { content: detailStr } }] } }),
-      ...(e.set != null && { Set: { number: e.set } }),
-      ...(noteStr && { Notes: { rich_text: [{ text: { content: noteStr } }] } }),
+      ...toNotionProperties(e),
       'Client ID': { rich_text: [{ text: { content: e.clientId } }] },
     },
+  };
+}
+
+/** Like toNotionProperties, but fields the user emptied in the edit form are cleared in Notion too. */
+export function toNotionPatch(e: ExerciseSet): Record<string, unknown> {
+  return {
+    ...(e.value == null && { Value: { number: null } }),
+    ...(!e.equipment && { Equipment: { select: null } }),
+    ...(!buildNotesString(e.load, e.notes) && { Notes: { rich_text: [] } }),
+    ...toNotionProperties(e),
   };
 }
 
@@ -75,58 +86,75 @@ function parseNotionError(err: unknown): string {
   return msg;
 }
 
-export async function syncPending(): Promise<{ synced: number; failed: number; errors: SyncFailure[] }> {
-  const pending = await db.sets.where('syncedAt').equals(0).toArray();
-  let synced = 0;
-  let failed = 0;
-  const errors: SyncFailure[] = [];
+export interface SyncResult { synced: number; failed: number; errors: SyncFailure[] }
 
-  for (const entry of pending) {
-    try {
-      const page = await notionProxy<{ id: string }>({
-        path: 'pages',
-        method: 'POST',
-        body: toNotionPage(entry),
-      });
-      await db.sets.update(entry.id!, { syncedAt: Date.now(), notionPageId: page.id });
-      synced++;
-    } catch (err) {
-      failed++;
-      errors.push({ entry, message: parseNotionError(err) });
-    }
-    await new Promise<void>((r) => setTimeout(r, 150));
-  }
-
-  return { synced, failed, errors };
-}
-
-// ─── Update a single entry's date (local + Notion PATCH if already synced) ───
-
-export async function updateEntryDate(
-  id: number,
-  notionPageId: string | undefined,
-  newDate: string,
-): Promise<void> {
-  const newWeek = weekFromDate(newDate);
-  // Always update locally first
-  await db.sets.update(id, { date: newDate, week: newWeek });
-  // If this entry was already pushed to Notion, PATCH it in place
+/** Create the row in Notion, or update it in place if Notion already has it. */
+async function pushEntry(entry: ExerciseSet): Promise<void> {
+  let notionPageId = entry.notionPageId;
   if (notionPageId) {
     await notionProxy({
       path: `pages/${notionPageId}`,
       method: 'PATCH',
-      body: {
-        properties: {
-          Date: { date: { start: newDate } },
-          Week: { number: newWeek },
-          Year: { select: { name: String(new Date(newDate + 'T12:00:00').getFullYear()) } },
-        },
-      },
+      body: { properties: toNotionPatch(entry) },
     });
+  } else {
+    const page = await notionProxy<{ id: string }>({
+      path: 'pages',
+      method: 'POST',
+      body: toNotionPage(entry),
+    });
+    notionPageId = page.id;
   }
+  await db.sets.update(entry.id!, { syncedAt: Date.now(), notionPageId });
 }
 
-// ─── Update all editable fields on a single entry ────────────────────────────
+async function runSync(): Promise<SyncResult> {
+  const pending = await db.sets.where('syncedAt').equals(0).toArray();
+  const result: SyncResult = { synced: 0, failed: 0, errors: [] };
+
+  for (const { id } of pending) {
+    // Re-read: an import or edit may have changed this row since we listed it.
+    const entry = await db.sets.get(id!);
+    if (!entry || entry.syncedAt !== 0) continue;
+    try {
+      await pushEntry(entry);
+      result.synced++;
+    } catch (err) {
+      result.failed++;
+      result.errors.push({ entry, message: parseNotionError(err) });
+    }
+    await new Promise<void>((r) => setTimeout(r, 150));
+  }
+  return result;
+}
+
+let inFlight: Promise<SyncResult> | null = null;
+let runAgain = false;
+
+/**
+ * Push everything pending. Only one sync runs at a time: overlapping calls would
+ * each create the same row in Notion. A call made mid-sync queues one more pass
+ * so sets saved in the meantime still go out.
+ */
+export function syncPending(): Promise<SyncResult> {
+  if (inFlight) {
+    runAgain = true;
+    return inFlight;
+  }
+  inFlight = (async () => {
+    let synced = 0;
+    let last: SyncResult;
+    do {
+      runAgain = false;
+      last = await runSync();
+      synced += last.synced;
+    } while (runAgain);
+    return { ...last, synced };
+  })().finally(() => { inFlight = null; });
+  return inFlight;
+}
+
+// ─── Editing ─────────────────────────────────────────────────────────────────
 
 export interface EntryUpdate {
   exercise: string;
@@ -136,47 +164,28 @@ export interface EntryUpdate {
   unit?: Unit;
   load?: number;
   jointAngle?: number;
-  joint?: JointType;
-  side?: Side;
-  rpe?: number;
   notes?: string;
   date: string;
 }
 
-export async function updateEntry(
-  id: number,
-  notionPageId: string | undefined,
-  patch: EntryUpdate,
-): Promise<void> {
-  const newWeek = weekFromDate(patch.date);
-  await db.sets.update(id, { ...patch, week: newWeek });
-  if (notionPageId) {
-    const noteStr = buildNotesString(patch.load, patch.notes);
-    const patchDetail = buildDetailString(patch.side, patch.rpe, patch.joint, patch.jointAngle);
-    await notionProxy({
-      path: `pages/${notionPageId}`,
-      method: 'PATCH',
-      body: {
-        properties: {
-          Exercise: { title: [{ text: { content: patch.exercise } }] },
-          Category: { select: { name: patch.category || 'General' } },
-          ...(patch.equipment && { Equipment: { select: { name: patch.equipment } } }),
-          ...(patch.value != null && { Value: { number: patch.value } }),
-          ...(patch.unit && patch.unit !== 'none' && { Unit: { select: { name: patch.unit } } }),
-          ...(patchDetail && { Detail: { rich_text: [{ text: { content: patchDetail } }] } }),
-          Date: { date: { start: patch.date } },
-          Week: { number: newWeek },
-          Year: { select: { name: String(new Date(patch.date + 'T12:00:00').getFullYear()) } },
-          ...(noteStr && { Notes: { rich_text: [{ text: { content: noteStr } }] } }),
-        },
-      },
-    });
-  }
+/**
+ * Save edits on this device and mark the row pending. The caller then runs a
+ * sync; if Notion is unreachable the edit stays queued instead of being lost.
+ */
+export async function updateEntry(id: number, patch: EntryUpdate): Promise<void> {
+  await db.sets.update(id, { ...patch, week: weekFromDate(patch.date), syncedAt: 0 });
+}
+
+export async function updateEntryDates(ids: number[], date: string): Promise<void> {
+  const week = weekFromDate(date);
+  await db.transaction('rw', db.sets, async () => {
+    for (const id of ids) await db.sets.update(id, { date, week, syncedAt: 0 });
+  });
 }
 
 // ─── Import historical data from Notion ──────────────────────────────────────
 
-interface NotionPage {
+export interface NotionPage {
   id: string;
   properties: Record<string, unknown>;
 }
@@ -215,7 +224,7 @@ function num(prop: unknown): number | undefined { return safeNotionNumber(prop);
 function title(prop: unknown): string { return safeNotionTitle(prop); }
 function date(prop: unknown): string | undefined { return safeNotionDate(prop); }
 
-function fromNotionPage(page: NotionPage): Omit<ExerciseSet, 'id'> | null {
+export function fromNotionPage(page: NotionPage): Omit<ExerciseSet, 'id'> | null {
   const pr = page.properties;
   const exercise = title(pr['Exercise']);
   const entryDate = date(pr['Date']);
@@ -235,6 +244,10 @@ function fromNotionPage(page: NotionPage): Omit<ExerciseSet, 'id'> | null {
   const parsedAngle = angleMatch ? Number(angleMatch[2])
     : bareAnglePart ? Number(bareAnglePart.replace('°', ''))
     : num(pr['Joint Angle']); // fallback for old Notion rows that used the number property
+  // The app writes weight as a "20lbs · note" prefix, so read it back the same way.
+  const rawNotes = str(pr['Notes']);
+  const loadMatch = rawNotes?.match(/^(\d+(?:\.\d+)?)lbs(?: · ([\s\S]*))?$/);
+
   const isOurFormat = !!(sideVal || rpePart || anglePart || bareAnglePart);
 
   return {
@@ -259,23 +272,17 @@ function fromNotionPage(page: NotionPage): Omit<ExerciseSet, 'id'> | null {
     unit: sel(pr['Unit']) as Unit | undefined,
     side: sideVal,
     detail: isOurFormat ? undefined : detailStr,
-    notes: str(pr['Notes']),
+    load: loadMatch ? Number(loadMatch[1]) : undefined,
+    notes: loadMatch ? loadMatch[2] || undefined : rawNotes,
   };
 }
 
 export async function importFromNotion(
   onProgress?: (done: number, total: number) => void,
 ): Promise<number> {
-  // Build set of already-imported Notion page IDs to avoid duplicates
-  const existing = new Set<string>(
-    (await db.sets.toArray())
-      .map((s) => s.notionPageId)
-      .filter((id): id is string => !!id),
-  );
-
   let cursor: string | undefined;
   let totalSeen = 0;
-  const toInsert: Omit<ExerciseSet, 'id'>[] = [];
+  const fetched: Omit<ExerciseSet, 'id'>[] = [];
 
   do {
     const res = await notionProxy<{
@@ -290,9 +297,8 @@ export async function importFromNotion(
 
     for (const page of res.results) {
       totalSeen++;
-      if (existing.has(page.id)) continue;
       const entry = fromNotionPage(page);
-      if (entry) toInsert.push(entry);
+      if (entry) fetched.push(entry);
     }
 
     onProgress?.(totalSeen, totalSeen); // show progress as pages are fetched
@@ -301,10 +307,30 @@ export async function importFromNotion(
     if (cursor) await new Promise<void>((r) => setTimeout(r, 150));
   } while (cursor);
 
-  if (toInsert.length > 0) {
-    await db.sets.bulkAdd(toInsert);
-  }
+  // Compare against the database only once everything is fetched, in one
+  // transaction, so rows synced while we were downloading aren't added twice.
+  // Rows already on this device are never overwritten.
+  const added = await db.transaction('rw', db.sets, async () => {
+    const local = await db.sets.toArray();
+    const byPage = new Set(local.map((s) => s.notionPageId).filter(Boolean));
+    const byClient = new Map(local.map((s) => [s.clientId, s]));
+    const toInsert: Omit<ExerciseSet, 'id'>[] = [];
+    for (const entry of fetched) {
+      if (byPage.has(entry.notionPageId)) continue;
+      const mine = byClient.get(entry.clientId);
+      if (mine) {
+        // Reached Notion, but this device never heard back: link it, don't re-send it.
+        if (!mine.notionPageId) {
+          await db.sets.update(mine.id!, { notionPageId: entry.notionPageId, syncedAt: Date.now() });
+        }
+        continue;
+      }
+      toInsert.push(entry);
+    }
+    if (toInsert.length > 0) await db.sets.bulkAdd(toInsert);
+    return toInsert.length;
+  });
 
   await db.meta.put({ key: 'notionImportedAt', value: String(Date.now()) });
-  return toInsert.length;
+  return added;
 }

@@ -25,7 +25,7 @@ export default function ScienceScreen({ targetId }: { targetId?: string }) {
 
   return (
     <div className="max-w-lg mx-auto p-4 pb-8 space-y-8">
-      <p className="text-xs text-gray-500">
+      <p className="text-xs text-gray-400">
         The biology behind each capability status. Every entry is tagged by source type — peer-reviewed research, coaching consensus, or a conclusion from your own training log.
       </p>
 
@@ -59,7 +59,7 @@ export default function ScienceScreen({ targetId }: { targetId?: string }) {
               {source.caveat && (
                 <div className="border-l-2 border-amber-800/60 pl-3 space-y-1">
                   <p className="text-xs font-medium text-amber-600/80 uppercase tracking-wide">Caveat</p>
-                  <p className="text-xs text-gray-500 leading-relaxed">{source.caveat}</p>
+                  <p className="text-xs text-gray-400 leading-relaxed">{source.caveat}</p>
                 </div>
               )}
 

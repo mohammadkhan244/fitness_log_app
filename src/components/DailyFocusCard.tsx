@@ -101,7 +101,7 @@ export default function DailyFocusCard({ bodyMap, week }: Props) {
     }
 
     return (
-      <p className="text-xs text-gray-500 leading-relaxed">
+      <p className="text-xs text-gray-400 leading-relaxed">
         <span className="font-medium text-gray-400">Wk {week} · {phaseName}</span>
         {' — '}{phaseDesc}.{muscleNote}
       </p>
@@ -116,11 +116,11 @@ export default function DailyFocusCard({ bodyMap, week }: Props) {
         <div className="space-y-2">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-sm font-semibold text-amber-400">{focusMuscle}</span>
-            <span className="text-xs text-gray-600">{focusPct}% of volume</span>
-            <span className="text-xs text-gray-700">·</span>
-            <span className="text-xs text-gray-600">{focusMeta.alterEgo}</span>
-            <span className="text-xs text-gray-700">·</span>
-            <span className="text-xs text-gray-600">{focusMeta.role}</span>
+            <span className="text-xs text-gray-400">{focusPct}% of volume</span>
+            <span className="text-xs text-gray-400">·</span>
+            <span className="text-xs text-gray-400">{focusMeta.alterEgo}</span>
+            <span className="text-xs text-gray-400">·</span>
+            <span className="text-xs text-gray-400">{focusMeta.role}</span>
           </div>
           {renderBody()}
           <div className="flex flex-wrap gap-1.5 pt-1">
@@ -135,7 +135,7 @@ export default function DailyFocusCard({ bodyMap, week }: Props) {
             <span className="text-sm font-semibold text-amber-400">
               {imbalance === 'pull' ? 'Push-heavy' : 'Pull-heavy'} imbalance
             </span>
-            <span className="text-xs text-gray-600">{ppRatio.toFixed(1)}× ratio</span>
+            <span className="text-xs text-gray-400">{ppRatio.toFixed(1)}× ratio</span>
           </div>
           {renderBody()}
         </div>

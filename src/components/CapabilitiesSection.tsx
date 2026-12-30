@@ -43,7 +43,7 @@ const CATEGORY_BADGE: Partial<Record<string, string>> = {
   'Cardio':               'bg-pink-900/60 text-pink-300',
   'Overcoming Isometric': 'bg-orange-900/60 text-orange-300',
   'General':              'bg-gray-800 text-gray-400',
-  'Rest/Chaos': 'bg-gray-800 text-gray-500',
+  'Rest/Chaos': 'bg-gray-800 text-gray-400',
 };
 
 // ─── SetRow ───────────────────────────────────────────────────────────────────
@@ -62,15 +62,15 @@ function SetRow({
 
   return (
     <div className={`flex flex-wrap items-baseline gap-x-2 gap-y-0.5 py-1 border-b border-gray-800/50 last:border-0 ${highlight ? 'bg-amber-950/20 -mx-1 px-1 rounded' : ''}`}>
-      <span className="text-xs text-gray-500 w-14 flex-shrink-0">{formatDate(set.date)}</span>
+      <span className="text-xs text-gray-400 w-14 flex-shrink-0">{formatDate(set.date)}</span>
       {kindLabel && (
-        <span className="text-xs text-gray-600 italic flex-shrink-0">{kindLabel}</span>
+        <span className="text-xs text-gray-400 italic flex-shrink-0">{kindLabel}</span>
       )}
       <span className="text-xs text-gray-300 flex-shrink-0">{set.exercise}</span>
       <span className={`text-xs px-1.5 py-0 rounded flex-shrink-0 ${catStyle}`}>{set.category}</span>
-      {val && <span className="text-xs text-gray-500">{val}</span>}
+      {val && <span className="text-xs text-gray-400">{val}</span>}
       {(set.notes || set.detail) && (
-        <span className={`text-xs w-full pl-16 leading-relaxed ${highlight ? 'text-amber-300/80' : 'text-gray-600'}`}>
+        <span className={`text-xs w-full pl-16 leading-relaxed ${highlight ? 'text-amber-300/80' : 'text-gray-400'}`}>
           {set.notes || set.detail}
         </span>
       )}
@@ -92,7 +92,7 @@ function EvidencePanel({ result }: { result: CapabilityResult }) {
 
     return (
       <div>
-        <p className="text-xs text-gray-500 mb-2">Timeline — {ROLLING_WINDOW_LABEL}</p>
+        <p className="text-xs text-gray-400 mb-2">Timeline — {ROLLING_WINDOW_LABEL}</p>
         {timeline.map((e, i) => (
           <SetRow key={i} set={e.set} kindLabel={e.kind} />
         ))}
@@ -105,13 +105,13 @@ function EvidencePanel({ result }: { result: CapabilityResult }) {
       <div className="space-y-3">
         {flagSet && (
           <div>
-            <p className="text-xs text-gray-500 mb-1">Triggering entry</p>
+            <p className="text-xs text-gray-400 mb-1">Triggering entry</p>
             <SetRow set={flagSet} highlight />
           </div>
         )}
         {demoSets.length > 0 && (
           <div>
-            <p className="text-xs text-gray-500 mb-1">All activity — {ROLLING_WINDOW_LABEL}</p>
+            <p className="text-xs text-gray-400 mb-1">All activity — {ROLLING_WINDOW_LABEL}</p>
             {[...demoSets]
               .sort((a, b) => b.date.localeCompare(a.date))
               .map((s, i) => (
@@ -126,7 +126,7 @@ function EvidencePanel({ result }: { result: CapabilityResult }) {
   if (status === 'demonstrated') {
     return (
       <div>
-        <p className="text-xs text-gray-500 mb-2">Evidence — {ROLLING_WINDOW_LABEL}</p>
+        <p className="text-xs text-gray-400 mb-2">Evidence — {ROLLING_WINDOW_LABEL}</p>
         {[...demoSets]
           .sort((a, b) => b.date.localeCompare(a.date))
           .map((s, i) => (
@@ -142,7 +142,7 @@ function EvidencePanel({ result }: { result: CapabilityResult }) {
       <div className="space-y-3">
         {buildSets.length > 0 && (
           <div>
-            <p className="text-xs text-gray-500 mb-2">Built toward — {ROLLING_WINDOW_LABEL}</p>
+            <p className="text-xs text-gray-400 mb-2">Built toward — {ROLLING_WINDOW_LABEL}</p>
             {[...buildSets]
               .sort((a, b) => b.date.localeCompare(a.date))
               .map((s, i) => (
@@ -151,7 +151,7 @@ function EvidencePanel({ result }: { result: CapabilityResult }) {
           </div>
         )}
         {emptyDemo && capability.emptyDemoNote && (
-          <p className="text-xs text-gray-500 leading-relaxed">{capability.emptyDemoNote}</p>
+          <p className="text-xs text-gray-400 leading-relaxed">{capability.emptyDemoNote}</p>
         )}
       </div>
     );
@@ -187,7 +187,7 @@ const STATUS_STYLE: Record<CapabilityStatus, { border: string; badge: string; la
   },
   untested: {
     border: 'border-gray-800',
-    badge: 'bg-gray-900 text-gray-500',
+    badge: 'bg-gray-900 text-gray-400',
     label: 'Untested',
   },
 };
@@ -210,7 +210,7 @@ function collapsedDetail(result: CapabilityResult): { text: string; color: strin
     case 'flagged':
       return { text: flagDetail ?? '', color: 'text-amber-300/80' };
     case 'untested':
-      return { text: 'No logged activity this window.', color: 'text-gray-600' };
+      return { text: 'No logged activity this window.', color: 'text-gray-400' };
   }
 }
 
@@ -264,7 +264,7 @@ function CapabilityRow({
             <span className="text-sm font-medium text-gray-200">{capability.name}</span>
           </div>
           {canExpand && (
-            <span className="text-xs text-gray-600 flex-shrink-0 ml-2">{open ? '▲' : '▼'}</span>
+            <span className="text-xs text-gray-400 flex-shrink-0 ml-2">{open ? '▲' : '▼'}</span>
           )}
         </div>
         {detail && (
@@ -279,7 +279,7 @@ function CapabilityRow({
           {(capability.science || hasSources || hasRefStandard) && (
             <div className="space-y-2">
               {capability.science && (
-                <p className="text-xs text-gray-500/90 leading-relaxed">{capability.science}</p>
+                <p className="text-xs text-gray-400/90 leading-relaxed">{capability.science}</p>
               )}
               {hasSources ? (
                 <button
@@ -295,7 +295,7 @@ function CapabilityRow({
                   onClick={() =>
                     refStandardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
                   }
-                  className="text-xs text-gray-500 hover:text-gray-400 transition-colors"
+                  className="text-xs text-gray-400 hover:text-gray-400 transition-colors"
                 >
                   See reference standard ↓
                 </button>
@@ -307,8 +307,8 @@ function CapabilityRow({
 
           {capability.referenceStandard && (
             <div ref={refStandardRef} className="border border-gray-800 rounded-lg p-3 space-y-1">
-              <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">General reference</p>
-              <p className="text-xs text-gray-500 leading-relaxed">{capability.referenceStandard}</p>
+              <p className="text-xs font-medium text-gray-400 uppercase tracking-wide">General reference</p>
+              <p className="text-xs text-gray-400 leading-relaxed">{capability.referenceStandard}</p>
             </div>
           )}
         </div>
@@ -338,7 +338,7 @@ export default function CapabilitiesSection({
 
   return (
     <div className="space-y-3">
-      <p className="text-xs text-gray-500">
+      <p className="text-xs text-gray-400">
         Last 12 weeks. Tap a card to see the evidence. Untested = no data yet — not a weakness.
       </p>
       {results.map((r) => (

@@ -6,6 +6,31 @@ Personal training tracker for a 65-week tendon-first program.
 
 ---
 
+## Tests: nothing ships unless they pass
+
+`npm run verify` runs everything. The same checks guard three doors:
+
+1. **Every `git push`**, through `.githooks/pre-push` (switched on by `npm install`).
+2. **GitHub Actions**, on every push and pull request.
+3. **Vercel**, which runs the type check and unit tests before building. If they fail, the live app stays on the last good version.
+
+| What is protected | Where |
+|---|---|
+| Updating the app keeps workouts already on the phone, from every past database version | `tests/unit/olderData.test.ts` |
+| Old Notion rows with gaps import correctly and are never overwritten or repeated | `tests/unit/olderData.test.ts` |
+| Every exercise already logged keeps its place on the strength and mobility maps | `tests/unit/heatMap.test.ts` |
+| New exercises are never dropped from the maps, and can be mapped and remapped | `tests/unit/heatMap.test.ts` |
+| Sets sync once each, survive failures, and round-trip through Notion | `tests/unit/sync.test.ts` |
+| Every tab opens with no data, full history and null fields | `tests/unit/screens.test.tsx` |
+| Logging, offline use, error recovery and editing in a real browser | `tests/e2e/log.spec.ts` |
+
+Tests use a fake Notion and never touch the real database.
+
+**Changing the database schema?** Add a new `version(n)` in `src/db/schema.ts`, never edit an old one, and append its stores to `RELEASED` in `olderData.test.ts`.
+**Changing muscle mappings on purpose?** Update `tests/fixtures/heatMapBaseline.json` in the same commit.
+
+---
+
 ## Phase 0 — Schema Migration
 
 One-time idempotent script that adds new properties to the existing Workout Log data source and creates the Decisions and Inbox databases. Safe to re-run — existing properties and databases are never modified or deleted.

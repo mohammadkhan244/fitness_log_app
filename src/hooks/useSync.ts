@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
 import { importFromNotion, syncPending, type SyncFailure } from '../db/sync';
+import { humanizeSyncError } from '../utils/syncErrors';
 import type { Category, Equipment } from '../types';
 
 export interface SyncState {
@@ -11,7 +12,7 @@ export interface SyncState {
   error: string | null;
   failedEntries: SyncFailure[];
   sync: () => Promise<void>;
-  fixEntry: (id: number, equipment: Equipment, category?: Category) => Promise<void>;
+  fixEntry: (id: number, equipment?: Equipment, category?: Category) => Promise<void>;
   importing: boolean;
   importProgress: string | null;
   triggerImport: () => Promise<void>;
@@ -32,27 +33,27 @@ export function useSync(): SyncState {
   );
 
   const sync = useCallback(async () => {
-    if (syncing || !navigator.onLine) return;
+    if (!navigator.onLine) return;
     setSyncing(true);
     setError(null);
     try {
       const { failed, errors } = await syncPending();
       setFailedEntries(errors);
       if (failed > 0) {
-        setError(`${failed} entr${failed === 1 ? 'y' : 'ies'} failed — see below`);
+        setError(`${failed} set${failed === 1 ? '' : 's'} didn't reach Notion`);
       } else {
         setFailedEntries([]);
       }
       setLastSync(Date.now());
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Sync failed');
+      setError(humanizeSyncError(e instanceof Error ? e.message : ''));
     } finally {
       setSyncing(false);
     }
-  }, [syncing]);
+  }, []);
 
-  const fixEntry = useCallback(async (id: number, equipment: Equipment, category?: Category) => {
-    await db.sets.update(id, { equipment, ...(category && { category }) });
+  const fixEntry = useCallback(async (id: number, equipment?: Equipment, category?: Category) => {
+    await db.sets.update(id, { ...(equipment && { equipment }), ...(category && { category }) });
     setFailedEntries((prev) => prev.filter((f) => f.entry.id !== id));
     await sync();
   }, [sync]);
@@ -63,13 +64,13 @@ export function useSync(): SyncState {
     setImportProgress('Starting…');
     try {
       const count = await importFromNotion((done) => {
-        setImportProgress(`Fetching page ${done}…`);
+        setImportProgress(`Checking Notion… ${done} sets`);
       });
-      setImportProgress(`Done — ${count} new entries imported`);
+      setImportProgress(count > 0 ? `Added ${count} set${count === 1 ? '' : 's'} from Notion` : null);
       setTimeout(() => setImportProgress(null), 4000);
       if (count > 0) setLastSync(Date.now());
     } catch (e) {
-      setError(`Import failed: ${e instanceof Error ? e.message : String(e)}`);
+      setError(`Couldn't load from Notion. ${humanizeSyncError(e instanceof Error ? e.message : String(e))}`);
       setImportProgress(null);
     } finally {
       setImporting(false);

@@ -109,7 +109,7 @@ export default function InboxScreen() {
             placeholder={PLACEHOLDER[type]}
             inputMode="url"
             autoCapitalize="none"
-            className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 h-11 text-base text-gray-100 placeholder-gray-600 focus:outline-none focus:border-blue-500"
+            className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 h-11 text-base text-gray-100 placeholder-gray-500 focus:outline-none focus:border-blue-500"
           />
         ) : (
           <textarea
@@ -117,7 +117,7 @@ export default function InboxScreen() {
             onChange={(e) => setContent(e.target.value)}
             placeholder={PLACEHOLDER[type]}
             rows={3}
-            className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-base text-gray-100 placeholder-gray-600 focus:outline-none focus:border-blue-500 resize-none"
+            className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-base text-gray-100 placeholder-gray-500 focus:outline-none focus:border-blue-500 resize-none"
           />
         )}
 
@@ -132,7 +132,7 @@ export default function InboxScreen() {
 
       {/* Export row */}
       <div className="border-t border-gray-800 pt-4 space-y-2">
-        <p className="text-xs text-gray-600 font-medium uppercase tracking-wide">Week {week} export</p>
+        <p className="text-xs text-gray-400 font-medium uppercase tracking-wide">Week {week} export</p>
         <button
           onClick={() => void handleExportNotion()}
           disabled={notionStatus === 'loading'}
@@ -176,7 +176,7 @@ export default function InboxScreen() {
       {/* Recent captures */}
       {entries.length > 0 && (
         <div className="space-y-2">
-          <p className="text-xs text-gray-600 font-medium uppercase tracking-wide">Recent</p>
+          <p className="text-xs text-gray-400 font-medium uppercase tracking-wide">Recent</p>
           {entries.map((e) => (
             <div key={e.id} className="bg-gray-900 rounded-xl px-4 py-3">
               <div className="flex items-start gap-2">
@@ -187,8 +187,8 @@ export default function InboxScreen() {
                     <p className="text-xs text-blue-400 mt-1 truncate">{e.url}</p>
                   )}
                   <div className="flex items-center gap-2 mt-1.5">
-                    <span className="text-xs text-gray-600">W{e.week}</span>
-                    <span className="text-xs text-gray-700">{e.date}</span>
+                    <span className="text-xs text-gray-400">W{e.week}</span>
+                    <span className="text-xs text-gray-400">{e.date}</span>
                   </div>
                 </div>
               </div>

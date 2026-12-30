@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { notionProxy } from '../api/proxy';
+import { refreshExerciseNames } from '../db/exerciseNames';
 import { db } from '../db/schema';
 
 const DS_ID = import.meta.env.VITE_WORKOUT_LOG_DATA_SOURCE_ID as string;
@@ -60,9 +61,5 @@ async function fetchAndCache() {
     cursor = res.has_more && res.next_cursor ? res.next_cursor : undefined;
   } while (cursor);
 
-  await db.transaction('rw', db.exercises, db.meta, async () => {
-    await db.exercises.clear();
-    await db.exercises.bulkAdd([...allNames].map((name) => ({ name })));
-    await db.meta.put({ key: 'exercisesCachedAt', value: String(Date.now()) });
-  });
+  await refreshExerciseNames(allNames);
 }

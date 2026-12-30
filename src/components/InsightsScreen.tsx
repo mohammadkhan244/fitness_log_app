@@ -33,7 +33,7 @@ export default function InsightsScreen({
 
   if (dashboard.loading) {
     return (
-      <div className="flex items-center justify-center h-40 text-xs text-gray-600">
+      <div className="flex items-center justify-center h-40 text-xs text-gray-400">
         Loading…
       </div>
     );
@@ -53,7 +53,7 @@ export default function InsightsScreen({
       {/* Body map — mode is lifted here so the insights section below stays in sync */}
       <div>
         <h2 className="text-sm font-semibold text-gray-200 mb-1">Muscle Volume Map</h2>
-        <p className="text-xs text-gray-500 mb-3">
+        <p className="text-xs text-gray-400 mb-3">
           Tap a region to see exercises. Toggle Strength / Mobility to switch lenses.
         </p>
         <BodyMap

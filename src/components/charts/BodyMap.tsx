@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { BodyMapData, Muscle } from '../../hooks/useBodyMap';
+import MuscleOverrideEditor from '../MuscleOverrideEditor';
 
 interface Props {
   strength: BodyMapData;
@@ -272,6 +273,7 @@ function MuscleAnalysis({
 export default function BodyMap({ strength, mobility, mode, onModeChange }: Props) {
   const [view, setView] = useState<View>('front');
   const [selected, setSelected] = useState<Muscle | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
 
   const activeData = mode === 'strength' ? strength : mobility;
   const { muscleSets, muscleExercises, unmapped } = activeData;
@@ -332,6 +334,13 @@ export default function BodyMap({ strength, mobility, mode, onModeChange }: Prop
         strokeWidth: isSelected ? 2 : 0,
         cursor: 'pointer',
       },
+      role: 'button',
+      tabIndex: 0,
+      'aria-label': `${muscle}: ${muscleSets.get(muscle) ?? 0} sets`,
+      'aria-pressed': isSelected,
+      onKeyDown: (e: React.KeyboardEvent) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelected(isSelected ? null : muscle); }
+      },
       onClick: () => setSelected(selected === muscle ? null : muscle),
     };
   }
@@ -358,8 +367,8 @@ export default function BodyMap({ strength, mobility, mode, onModeChange }: Prop
             <button
               key={m}
               onClick={() => { onModeChange(m); setSelected(null); }}
-              className={`px-3 h-8 rounded-md text-xs font-medium capitalize transition-colors ${
-                mode === m ? 'bg-gray-700 text-white' : 'text-gray-500 hover:text-gray-300'
+              className={`px-3 h-11 rounded-md text-sm font-medium capitalize transition-colors ${
+                mode === m ? 'bg-gray-700 text-white' : 'text-gray-400 hover:text-gray-300'
               }`}
             >
               {m}
@@ -371,8 +380,8 @@ export default function BodyMap({ strength, mobility, mode, onModeChange }: Prop
             <button
               key={v}
               onClick={() => setView(v)}
-              className={`px-3 h-8 rounded-md text-xs font-medium capitalize transition-colors ${
-                view === v ? 'bg-gray-700 text-white' : 'text-gray-500 hover:text-gray-300'
+              className={`px-3 h-11 rounded-md text-sm font-medium capitalize transition-colors ${
+                view === v ? 'bg-gray-700 text-white' : 'text-gray-400 hover:text-gray-300'
               }`}
             >
               {v}
@@ -382,7 +391,7 @@ export default function BodyMap({ strength, mobility, mode, onModeChange }: Prop
       </div>
 
       {/* Mode label */}
-      <p className="text-xs text-gray-600">
+      <p className="text-xs text-gray-400">
         {mode === 'strength'
           ? 'Reps and loaded sets — each cell shows strength volume.'
           : 'Timed, unloaded holds and stretches — each cell shows mobility sessions.'}
@@ -494,16 +503,20 @@ export default function BodyMap({ strength, mobility, mode, onModeChange }: Prop
             </div>
           </div>
           {selectedExercises.length === 0 ? (
-            <p className="text-xs text-gray-600">No exercises mapped yet.</p>
+            <p className="text-xs text-gray-400">No exercises mapped yet.</p>
           ) : (
             <details className="group">
-              <summary className="text-xs text-gray-500 cursor-pointer select-none list-none flex items-center gap-1 hover:text-gray-300">
-                <span className="group-open:rotate-90 transition-transform inline-block text-gray-600">▶</span>
+              <summary className="text-xs text-gray-400 cursor-pointer select-none list-none flex items-center gap-1 hover:text-gray-300">
+                <span className="group-open:rotate-90 transition-transform inline-block text-gray-400">▶</span>
                 {selectedExercises.length} exercise{selectedExercises.length !== 1 ? 's' : ''}
               </summary>
               <ul className="mt-1.5 max-h-48 overflow-y-auto space-y-1 pr-1">
                 {selectedExercises.map((ex) => (
-                  <li key={ex} className="text-xs text-gray-300 truncate">{ex}</li>
+                  <li key={ex}>
+                    <button type="button" onClick={() => setEditing(ex)} className="w-full min-h-11 flex justify-between items-center gap-3 text-left text-sm text-gray-200">
+                      {ex} <span className="text-blue-300 flex-shrink-0">Change</span>
+                    </button>
+                  </li>
                 ))}
               </ul>
             </details>
@@ -518,12 +531,12 @@ export default function BodyMap({ strength, mobility, mode, onModeChange }: Prop
           )}
         </div>
       ) : (
-        <p className="text-xs text-gray-600 text-center">Tap a region to see exercises</p>
+        <p className="text-xs text-gray-400 text-center">Tap a region to see exercises</p>
       )}
 
       {/* Colour scale legend */}
       <div className="flex items-center gap-2">
-        <span className="text-xs text-gray-600">Less</span>
+        <span className="text-xs text-gray-400">Less</span>
         {[0, 0.25, 0.5, 0.75, 1].map((t) => (
           <span
             key={t}
@@ -534,21 +547,27 @@ export default function BodyMap({ strength, mobility, mode, onModeChange }: Prop
             }}
           />
         ))}
-        <span className="text-xs text-gray-600">More</span>
+        <span className="text-xs text-gray-400">More</span>
       </div>
 
       {/* Unmapped exercises */}
       {unmapped.length > 0 && (
         <details className="group">
-          <summary className="text-xs text-gray-600 cursor-pointer hover:text-gray-400 flex items-center gap-1 list-none">
+          <summary className="text-xs text-gray-400 cursor-pointer hover:text-gray-400 flex items-center gap-1 list-none">
             <span className="group-open:rotate-90 transition-transform inline-block">▶</span>
             {unmapped.length} unmapped exercise{unmapped.length !== 1 ? 's' : ''}
           </summary>
-          <div className="mt-2 text-xs text-gray-600 space-y-0.5 pl-4">
-            {unmapped.map((u) => <div key={u.name}>{u.name}</div>)}
+          <div className="mt-2 text-xs text-gray-400 space-y-0.5 pl-4">
+            {unmapped.map((u) => (
+              <button key={u.name} type="button" onClick={() => setEditing(u.name)} className="block w-full min-h-11 text-left text-sm text-gray-200">
+                {u.name} ›
+              </button>
+            ))}
           </div>
         </details>
       )}
+
+      {editing && <MuscleOverrideEditor exerciseName={editing} onClose={() => setEditing(null)} />}
     </div>
   );
 }
