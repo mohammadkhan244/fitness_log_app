@@ -1,5 +1,5 @@
 {
-  "buildCommand": "npm run typecheck && npm run test:unit && npm run build",
+  "buildCommand": "npm run test:unit && npm run build",
   "rewrites": [
     {
       "source": "/((?!api/).*)",

@@ -12,7 +12,7 @@ Personal training tracker for a 65-week tendon-first program.
 
 1. **Every `git push`**, through `.githooks/pre-push` (switched on by `npm install`).
 2. **GitHub Actions**, on every push and pull request.
-3. **Vercel**, which runs the type check and unit tests before building. If they fail, the live app stays on the last good version.
+3. **Vercel**, which runs the unit tests before building. If they fail, the live app stays on the last good version.
 
 | What is protected | Where |
 |---|---|
