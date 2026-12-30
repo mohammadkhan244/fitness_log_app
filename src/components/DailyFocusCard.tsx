@@ -39,12 +39,10 @@ export default function DailyFocusCard({ bodyMap, week }: Props) {
       if (focusMeta.role === 'stabilizer') {
         return (
           <p className="text-xs text-gray-400 leading-relaxed">
-            {focusMuscle} is at {focusPct}% of volume — the lowest tracked structural muscle.
-            It stabilizes {focusMeta.fn} rather than producing movement, so a gap here shows
-            up as {focusMeta.upstreamEffect ?? 'reduced structural integrity'} before it shows
-            up as weakness in {focusMuscle} itself. Per your Structure principle (slow,
-            controlled reps build tendon integrity and joint stability), this is exactly the
-            kind of gap that's invisible until something else breaks.
+            {focusMuscle} is at {focusPct}% of volume — the least-trained area.
+            It supports {focusMeta.fn} rather than moving weight directly. A gap here shows
+            up as {focusMeta.upstreamEffect ?? 'reduced joint stability'} before it shows
+            up as weakness in {focusMuscle} itself. Slow, controlled reps are best here.
           </p>
         );
       }
@@ -53,10 +51,10 @@ export default function DailyFocusCard({ bodyMap, week }: Props) {
       const topPct = topName ? pct(topName) : null;
       return (
         <p className="text-xs text-gray-400 leading-relaxed">
-          {focusMuscle} is at {focusPct}% of volume — the lowest tracked.
-          It drives {focusMeta.fn}.
+          {focusMuscle} is at {focusPct}% of volume — the least-trained.
+          It's responsible for {focusMeta.fn}.
           {topName && topPct !== null
-            ? ` Compare to your highest-volume mover: ${topName} at ${topPct}% — that ${focusPct}% vs ${topPct}% gap is a real output disparity, not a structural concern.`
+            ? ` Your most-trained muscle is ${topName} at ${topPct}% — that ${focusPct}% vs ${topPct}% gap means you're doing less work here, not that anything is wrong structurally.`
             : ''}
         </p>
       );
@@ -67,12 +65,9 @@ export default function DailyFocusCard({ bodyMap, week }: Props) {
       const addSide = imbalance;
       return (
         <p className="text-xs text-gray-400 leading-relaxed">
-          Push/pull ratio is {ppRatio.toFixed(1)}× ({pushVol} push vs {pullVol} pull sets) —
-          outside the healthy 0.7–1.4× range, {side}.
           {imbalance === 'pull'
-            ? ` Push muscles are accumulating volume ${ppRatio.toFixed(1)}× faster than pull counterparts. Left unchecked, this loads the anterior shoulder without the posterior stability to match it.`
-            : ` Pull muscles are outpacing push by ${(1 / ppRatio).toFixed(1)}×. Add pressing work to restore symmetry.`}
-          {' '}Lean into {addSide} movements today.
+            ? `You're doing ${ppRatio.toFixed(1)}× more pushing than pulling (${pushVol} push vs ${pullVol} pull sets). The front of your shoulder is getting more work than the back can support. This can cause shoulder pain over time. Do some pulling today.`
+            : `You're doing ${(1 / ppRatio).toFixed(1)}× more pulling than pushing (${pullVol} pull vs ${pushVol} push sets). Add some pressing exercises to stay balanced today.`}
         </p>
       );
     }
@@ -82,7 +77,7 @@ export default function DailyFocusCard({ bodyMap, week }: Props) {
         {ppRatio !== null
           ? `Push/pull ratio is ${ppRatio.toFixed(1)}× (${pushVol} push · ${pullVol} pull sets) — within the healthy 0.7–1.4× range. `
           : ''}
-        No structural muscle is below 8% of volume. Focus on quality and progressive overload.
+        No muscle group is being left behind. Focus on clean form and adding a little more each week.
       </p>
     );
   }
@@ -94,9 +89,9 @@ export default function DailyFocusCard({ bodyMap, week }: Props) {
     let muscleNote = '';
     if (focusMuscle && focusMeta) {
       if (focusMeta.alterEgo === phaseName) {
-        muscleNote = ` ${focusMuscle} is a ${focusMeta.alterEgo}-phase muscle — directly in scope this phase.`;
+        muscleNote = ` ${focusMuscle} fits right into this phase. Good time to prioritize it.`;
       } else {
-        muscleNote = ` ${focusMuscle} is a ${focusMeta.alterEgo}-phase muscle — this gap carries more structural risk the further you are from its primary phase.`;
+        muscleNote = ` ${focusMuscle} is best trained in the ${focusMeta.alterEgo} phase — the further from that phase you are, the more important it is to catch up.`;
       }
     }
 
@@ -141,7 +136,7 @@ export default function DailyFocusCard({ bodyMap, week }: Props) {
         </div>
       ) : (
         <div className="space-y-1">
-          <p className="text-sm font-semibold text-green-400">No major gaps detected</p>
+          <p className="text-sm font-semibold text-green-400">Everything is balanced</p>
           {renderBody()}
         </div>
       )}

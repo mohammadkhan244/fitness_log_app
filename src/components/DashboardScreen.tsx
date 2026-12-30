@@ -72,7 +72,7 @@ export default function DashboardScreen({ sync }: { sync: () => Promise<void> })
             {unmapped.length > 0 && (
               <section className="rounded-2xl border border-amber-800 bg-amber-950/40 p-4">
                 <h2 className="text-base font-semibold text-amber-200">
-                  {unmapped.length} exercise{unmapped.length === 1 ? " isn't" : "s aren't"} on your body map
+                  {unmapped.length} exercise{unmapped.length === 1 ? " hasn't" : "s haven't"} been assigned muscles yet
                 </h2>
                 <p className="text-sm text-gray-300 mb-2">Tap one to choose its muscles. Past sets will count too.</p>
                 {unmapped.map(({ name, sets }) => (
@@ -92,7 +92,7 @@ export default function DashboardScreen({ sync }: { sync: () => Promise<void> })
             <DailyFocusCard bodyMap={bodyMapData} week={data.maxWeek} />
 
             <div>
-              <SectionTitle>Training map</SectionTitle>
+              <SectionTitle>Workout calendar</SectionTitle>
               <p className="text-xs text-gray-400 mb-3">
                 Each cell = one week. Brighter = more sets. Tap to drill in.
               </p>
@@ -130,7 +130,7 @@ export default function DashboardScreen({ sync }: { sync: () => Promise<void> })
         {/* Progress */}
         {section === 'progress' && (
           <div className="space-y-4">
-            <SectionTitle>Exercise Progression</SectionTitle>
+            <SectionTitle>Exercise history</SectionTitle>
             <ProgressTab />
           </div>
         )}
@@ -138,10 +138,10 @@ export default function DashboardScreen({ sync }: { sync: () => Promise<void> })
         {/* Benchmarks */}
         {section === 'benchmarks' && !data.loading && (
           <div className="space-y-4">
-            <SectionTitle>Benchmark Progression</SectionTitle>
+            <SectionTitle>Personal bests over time</SectionTitle>
             {data.benchmarks.length === 0 ? (
               <p className="text-xs text-gray-400">
-                No benchmark data yet. Log sets with Category = "Benchmark" to see charts here.
+                No personal best data yet. Log a set with Category "Benchmark" to track it here.
               </p>
             ) : (
               data.benchmarks.map((s) => <BenchmarkChart key={s.exercise} series={s} />)

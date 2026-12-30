@@ -41,40 +41,40 @@ interface MuscleMeta {
 
 const MUSCLE_META: Record<string, MuscleMeta> = {
   'Hip Flexors': {
-    why: "Tight hip flexors cap squat depth, limit handstand line, and shorten sprint stride. The anterior chain compensates for what the hip flexors can't provide — the lumbar spine pays.",
+    why: "Tight hip flexors limit how low you can squat, how straight your handstand looks, and how long your running stride is. When they're tight, your lower back does extra work to compensate.",
     exercises: ['90/90 hip stretch', 'Couch stretch', 'Kneeling lunge stretch'],
   },
   'Hamstrings': {
-    why: 'Shortened hamstrings load the lumbar spine on every hinge and limit forward fold depth. Posterior chain strength without hamstring length is stored tension, not usable range.',
+    why: 'Short hamstrings put extra load on your lower back every time you hinge forward. Strong hamstrings without flexibility means stored tension — not actual usable range.',
     exercises: ['Pancake stretch', 'Standing forward fold', 'Single-leg hamstring stretch'],
   },
   'Lower Back': {
-    why: "Stiff lumbar segments transfer load through joints instead of muscles. Spinal mobility is what keeps hinge mechanics clean under fatigue — without it the disc absorbs what the muscles should.",
+    why: "A stiff lower back transfers force through your joints instead of your muscles. Keeping it mobile means your muscles do the work — not your discs and joints.",
     exercises: ["Child's pose", 'Cat-cow', 'Jefferson curl (unloaded)'],
   },
   'Shoulders': {
-    why: 'Shoulder mobility is the primary ceiling for handstand form and overhead pressing mechanics. Strength gets you to the range you have — mobility determines what that range is.',
+    why: 'Shoulder mobility limits how good your handstand looks and how well you can press overhead. Your strength gets you to the range you have. Mobility decides what that range is.',
     exercises: ['Thread the needle', 'Doorway chest stretch', 'Cross-body shoulder stretch'],
   },
   'Upper Back': {
-    why: "Thoracic stiffness forces lumbar compensation during all overhead work — the lower back pays for the upper back's rigidity. Thoracic extension is the structural prerequisite for a clean handstand line.",
+    why: "A stiff upper back (the mid-spine between neck and lower back) forces your lower back to compensate on overhead work. Freeing it up is key to a clean handstand.",
     exercises: ['Thread the needle', 'Thoracic rotation', 'Book openings'],
   },
   'Calves': {
-    why: 'Limited ankle dorsiflexion forces heel rise in squats and increases Achilles load on landing. The reactive ground contact that sprint and jump training builds depends on this range being available.',
+    why: 'Limited ankle flexibility (how far your shin can tilt forward) causes your heels to rise in squats and puts extra stress on your Achilles when landing. Good ankle range makes jumps and sprints safer and more powerful.',
     exercises: ['Standing calf stretch', 'Ankle mobility circles', 'Downward dog'],
   },
   'Forearms': {
     displayName: 'Wrist extension',
-    why: 'Wrist extension range limits handstand, pushup depth, and any loaded front rack position. Wrist mobility is the silent bottleneck for pressing and overhead skill work.',
+    why: 'Wrist extension range (how far back your wrist bends) limits your handstand, push-up depth, and pressing overhead. It\'s often the hidden limit on pressing skills.',
     exercises: ['Wrist extension stretch', 'Prayer stretch', 'Wrist circles'],
   },
   'Glutes': {
-    why: 'Tight hip external rotators limit squat width, single-leg stability, and lateral change of direction. Glute mobility is what makes glute strength usable through full range.',
+    why: 'Tight glutes and hip rotators limit how wide your squat stance can be and how stable you are on one leg. Glute mobility lets your glute strength actually work through a full range.',
     exercises: ['Pigeon pose', '90/90 hip rotation', 'Figure-four stretch'],
   },
   'Quads': {
-    why: 'Quad flexibility determines squat depth and knee clearance in deep positions. Loaded quads without offsetting length accumulate into patellar tension over time.',
+    why: 'Quad flexibility determines how deep you can squat. Tight quads from lots of training without stretching build up tension in the knee over time.',
     exercises: ['Couch stretch', 'Standing quad stretch', 'Kneeling quad stretch'],
   },
 };
@@ -115,8 +115,7 @@ export default function MobilityFocusCard({ mobility }: Props) {
         <div className="space-y-1">
           <p className="text-sm font-semibold text-cyan-400">All key areas covered</p>
           <p className="text-xs text-gray-400 leading-relaxed">
-            Every priority mobility group has consistent sessions logged. Rotate through them
-            to maintain coverage — mobility range degrades faster than it's built when sessions stop.
+            All priority stretching areas have enough sessions logged. Keep rotating through them — flexibility fades faster than it builds if you stop.
           </p>
         </div>
       ) : (

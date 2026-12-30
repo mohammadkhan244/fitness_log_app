@@ -92,7 +92,7 @@ function EvidencePanel({ result }: { result: CapabilityResult }) {
 
     return (
       <div>
-        <p className="text-xs text-gray-400 mb-2">Timeline — {ROLLING_WINDOW_LABEL}</p>
+        <p className="text-xs text-gray-400 mb-2">Timeline — last 12 weeks</p>
         {timeline.map((e, i) => (
           <SetRow key={i} set={e.set} kindLabel={e.kind} />
         ))}
@@ -105,13 +105,13 @@ function EvidencePanel({ result }: { result: CapabilityResult }) {
       <div className="space-y-3">
         {flagSet && (
           <div>
-            <p className="text-xs text-gray-400 mb-1">Triggering entry</p>
+            <p className="text-xs text-gray-400 mb-1">What triggered this</p>
             <SetRow set={flagSet} highlight />
           </div>
         )}
         {demoSets.length > 0 && (
           <div>
-            <p className="text-xs text-gray-400 mb-1">All activity — {ROLLING_WINDOW_LABEL}</p>
+            <p className="text-xs text-gray-400 mb-1">All activity — last 12 weeks</p>
             {[...demoSets]
               .sort((a, b) => b.date.localeCompare(a.date))
               .map((s, i) => (
@@ -126,7 +126,7 @@ function EvidencePanel({ result }: { result: CapabilityResult }) {
   if (status === 'demonstrated') {
     return (
       <div>
-        <p className="text-xs text-gray-400 mb-2">Evidence — {ROLLING_WINDOW_LABEL}</p>
+        <p className="text-xs text-gray-400 mb-2">Evidence — last 12 weeks</p>
         {[...demoSets]
           .sort((a, b) => b.date.localeCompare(a.date))
           .map((s, i) => (
@@ -142,7 +142,7 @@ function EvidencePanel({ result }: { result: CapabilityResult }) {
       <div className="space-y-3">
         {buildSets.length > 0 && (
           <div>
-            <p className="text-xs text-gray-400 mb-2">Built toward — {ROLLING_WINDOW_LABEL}</p>
+            <p className="text-xs text-gray-400 mb-2">Working toward — last 12 weeks</p>
             {[...buildSets]
               .sort((a, b) => b.date.localeCompare(a.date))
               .map((s, i) => (
@@ -202,7 +202,7 @@ function collapsedDetail(result: CapabilityResult): { text: string; color: strin
       };
     case 'building':
       return {
-        text: capability.buildingNote ?? 'Active investment this window — no demonstration yet.',
+        text: capability.buildingNote ?? 'You\'ve been working toward this but haven\'t hit the target yet.',
         color: 'text-gray-400',
       };
     case 'confirmed-transfer':
@@ -210,7 +210,7 @@ function collapsedDetail(result: CapabilityResult): { text: string; color: strin
     case 'flagged':
       return { text: flagDetail ?? '', color: 'text-amber-300/80' };
     case 'untested':
-      return { text: 'No logged activity this window.', color: 'text-gray-400' };
+      return { text: 'Nothing logged in the last 12 weeks.', color: 'text-gray-400' };
   }
 }
 
@@ -287,7 +287,7 @@ function CapabilityRow({
                   onClick={() => onNavigateToScience?.(capability.id)}
                   className="text-xs text-indigo-400 hover:text-indigo-300 active:text-indigo-200 transition-colors"
                 >
-                  Learn the mechanism →
+                  See the science →
                 </button>
               ) : hasRefStandard ? (
                 <button
@@ -297,7 +297,7 @@ function CapabilityRow({
                   }
                   className="text-xs text-gray-400 hover:text-gray-400 transition-colors"
                 >
-                  See reference standard ↓
+                  See the target ↓
                 </button>
               ) : null}
             </div>
@@ -307,7 +307,7 @@ function CapabilityRow({
 
           {capability.referenceStandard && (
             <div ref={refStandardRef} className="border border-gray-800 rounded-lg p-3 space-y-1">
-              <p className="text-xs font-medium text-gray-400 uppercase tracking-wide">General reference</p>
+              <p className="text-xs font-medium text-gray-400 uppercase tracking-wide">Reference standard</p>
               <p className="text-xs text-gray-400 leading-relaxed">{capability.referenceStandard}</p>
             </div>
           )}
@@ -339,7 +339,7 @@ export default function CapabilitiesSection({
   return (
     <div className="space-y-3">
       <p className="text-xs text-gray-400">
-        Last 12 weeks. Tap a card to see the evidence. Untested = no data yet — not a weakness.
+        Last 12 weeks. Tap a card to see your logs. Untested means no data yet — not a weakness.
       </p>
       {results.map((r) => (
         <CapabilityRow
