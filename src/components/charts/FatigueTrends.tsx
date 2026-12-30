@@ -114,7 +114,7 @@ export default function FatigueTrends({ weeks }: Props) {
         </svg>
         <div className="flex gap-3 flex-wrap mt-1">
           {STATUS_ORDER.map((s) => (
-            <span key={s} className="flex items-center gap-1 text-xs text-gray-500">
+            <span key={s} className="flex items-center gap-1 text-xs text-gray-400">
               <span className="w-2 h-2 rounded-sm inline-block" style={{ backgroundColor: STATUS_COLORS[s] }} />
               {s}
             </span>

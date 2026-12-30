@@ -1,0 +1,9 @@
+#!/bin/sh
+# Blocks the push if anything is broken. See "Tests" in README.md.
+echo "Checking the app before pushing…"
+[ -n "$PW_CHROMIUM" ] || npx playwright install chromium || exit 1
+npm run verify || {
+  echo ""
+  echo "Push stopped: a check failed. Fix it and push again."
+  exit 1
+}

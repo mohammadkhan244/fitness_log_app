@@ -1,1 +1,12 @@
 @import "tailwindcss";
+
+:root { --nav-h: 3.75rem; color-scheme: dark; }
+
+/* Sits directly on top of the bottom navigation, including the iPhone home bar. */
+.above-nav { bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); }
+
+:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

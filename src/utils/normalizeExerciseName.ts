@@ -1,3 +1,4 @@
+/** One key per exercise: "Pull-ups", "pull ups" and "Pullup" all match. */
 export function normalizeExerciseName(name: string): string {
   return name
     .toLowerCase()
@@ -6,5 +7,6 @@ export function normalizeExerciseName(name: string): string {
     .trim()
     .split(' ')
     .map(w => w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w)
-    .join('');
+    .join('')
+    .replace(/([^s])s$/, '$1');
 }

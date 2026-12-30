@@ -144,7 +144,7 @@ export default function MobilityInsightsTab({ strength, mobility }: Props) {
 
   if (totalMobility === 0) {
     return (
-      <p className="text-xs text-gray-600 py-4 text-center">
+      <p className="text-xs text-gray-400 py-4 text-center">
         No mobility sessions logged yet. Log timed holds or stretches (seconds/minutes, no load) with any category to see insights here.
       </p>
     );
@@ -154,7 +154,7 @@ export default function MobilityInsightsTab({ strength, mobility }: Props) {
 
   return (
     <div className="space-y-3">
-      <p className="text-xs text-gray-500">
+      <p className="text-xs text-gray-400">
         Based on {totalMobility} mobility session{totalMobility !== 1 ? 's' : ''} across {mobility.muscleExercises.size} muscle group{mobility.muscleExercises.size !== 1 ? 's' : ''}.
       </p>
 
@@ -174,7 +174,7 @@ export default function MobilityInsightsTab({ strength, mobility }: Props) {
             </p>
             {s.exercises && s.exercises.length > 0 && (
               <div>
-                <p className="text-xs text-gray-600 mb-1">Try:</p>
+                <p className="text-xs text-gray-400 mb-1">Try:</p>
                 <div className="flex flex-wrap gap-1">
                   {s.exercises.map((ex) => (
                     <span key={ex} className="text-xs bg-gray-800 text-gray-300 rounded-lg px-2 py-1">
@@ -187,7 +187,7 @@ export default function MobilityInsightsTab({ strength, mobility }: Props) {
             {s.muscles.length > 0 && s.priority !== 'good' && (
               <div className="flex flex-wrap gap-1 pt-0.5">
                 {s.muscles.map((m) => (
-                  <span key={m} className="text-xs text-gray-600 bg-gray-900 rounded px-1.5 py-0.5">
+                  <span key={m} className="text-xs text-gray-400 bg-gray-900 rounded px-1.5 py-0.5">
                     {m}
                   </span>
                 ))}

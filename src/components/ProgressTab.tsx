@@ -154,18 +154,18 @@ export default function ProgressTab() {
         <div>
           <button
             onClick={() => setSelected(null)}
-            className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-white mb-3 transition-colors"
+            className="flex items-center gap-1.5 text-xs text-gray-400 hover:text-white mb-3 transition-colors"
           >
             ← All exercises
           </button>
           <div className="bg-gray-900 rounded-xl p-4">
             <div className="text-sm font-semibold text-gray-100 mb-0.5">{selectedEx.canonical}</div>
             {selectedEx.originalNames.length > 0 && (
-              <div className="text-xs text-gray-600 mb-3">also: {selectedEx.originalNames.join(', ')}</div>
+              <div className="text-xs text-gray-400 mb-3">also: {selectedEx.originalNames.join(', ')}</div>
             )}
             <div className="flex gap-3 mb-3">
-              <span className="text-xs text-gray-500">{selectedEx.totalSets} sets total</span>
-              <span className="text-xs text-gray-600">{selectedEx.weeksActive} weeks</span>
+              <span className="text-xs text-gray-400">{selectedEx.totalSets} sets total</span>
+              <span className="text-xs text-gray-400">{selectedEx.weeksActive} weeks</span>
             </div>
             <ExerciseChart ex={selectedEx} />
           </div>
@@ -182,7 +182,7 @@ export default function ProgressTab() {
           />
 
           {filtered.length === 0 ? (
-            <p className="text-xs text-gray-600 py-4 text-center">No exercises found.</p>
+            <p className="text-xs text-gray-400 py-4 text-center">No exercises found.</p>
           ) : (
             <div className="space-y-1">
               {filtered.map((ex) => {
@@ -213,11 +213,11 @@ export default function ProgressTab() {
                     <div className="flex items-center gap-2">
                       <span className="text-sm text-gray-200 font-medium flex-1 truncate">{ex.canonical}</span>
                       {trendEl}
-                      <span className="text-xs text-gray-600 flex-shrink-0">{ex.totalSets}×</span>
-                      <span className="text-gray-700 text-xs">›</span>
+                      <span className="text-xs text-gray-400 flex-shrink-0">{ex.totalSets}×</span>
+                      <span className="text-gray-400 text-xs">›</span>
                     </div>
                     {ex.originalNames.length > 0 && (
-                      <div className="text-xs text-gray-600 mt-0.5 truncate">also: {ex.originalNames.join(', ')}</div>
+                      <div className="text-xs text-gray-400 mt-0.5 truncate">also: {ex.originalNames.join(', ')}</div>
                     )}
                   </button>
                 );
@@ -231,7 +231,7 @@ export default function ProgressTab() {
       <div className="border-t border-gray-800 pt-3">
         <button
           onClick={() => setShowAliases(!showAliases)}
-          className="flex items-center gap-2 text-xs text-gray-500 hover:text-gray-300 transition-colors"
+          className="flex items-center gap-2 text-xs text-gray-400 hover:text-gray-300 transition-colors"
         >
           <span style={{ display: 'inline-block', transform: showAliases ? 'rotate(90deg)' : 'none', transition: 'transform 0.15s' }}>▶</span>
           Manage aliases ({aliases.length})
@@ -239,23 +239,23 @@ export default function ProgressTab() {
 
         {showAliases && (
           <div className="mt-3 space-y-3">
-            <p className="text-xs text-gray-600">Mark two names as the same exercise — merged in charts and body map.</p>
+            <p className="text-xs text-gray-400">Mark two names as the same exercise — merged in charts and body map.</p>
             {aliases.length > 0 && (
               <div className="space-y-1">
                 {aliases.map((a) => (
                   <div key={a.id} className="flex items-center justify-between bg-gray-900 rounded-lg px-3 py-2">
                     <span className="text-xs text-gray-400 truncate flex-1">
                       <span className="text-amber-400">{a.alias}</span>
-                      <span className="text-gray-600 mx-2">→</span>
+                      <span className="text-gray-400 mx-2">→</span>
                       <span className="text-gray-300">{a.canonical}</span>
                     </span>
-                    <button onClick={() => a.id != null && void removeAlias(a.id)} className="text-gray-600 hover:text-red-400 text-lg leading-none ml-3 flex-shrink-0">×</button>
+                    <button onClick={() => a.id != null && void removeAlias(a.id)} className="text-gray-400 hover:text-red-400 text-lg leading-none ml-3 flex-shrink-0">×</button>
                   </div>
                 ))}
               </div>
             )}
             <Autocomplete value={aliasInput} onChange={setAliasInput} options={allNames} placeholder="Alternate name (e.g. BSS, Dips)" />
-            <div className="flex items-center gap-2"><div className="h-px flex-1 bg-gray-800" /><span className="text-xs text-gray-600">means the same as</span><div className="h-px flex-1 bg-gray-800" /></div>
+            <div className="flex items-center gap-2"><div className="h-px flex-1 bg-gray-800" /><span className="text-xs text-gray-400">means the same as</span><div className="h-px flex-1 bg-gray-800" /></div>
             <Autocomplete value={canonicalInput} onChange={setCanonicalInput} options={allNames} placeholder="Canonical name (e.g. Bulgarian Split Squat)" />
             <button
               onClick={() => void handleAddAlias()}
@@ -287,7 +287,7 @@ function ExerciseChart({ ex }: { ex: ExerciseProgress }) {
     const unitLabel = UNIT_SHORT[ex.unit ?? ''] ?? (ex.unit ?? '');
 
     if (points.length === 1) {
-      return <p className="text-xs text-gray-500 py-2">Only 1 data point: {points[0].v}{unitLabel} (week {points[0].wk}). Keep logging to see a trend.</p>;
+      return <p className="text-xs text-gray-400 py-2">Only 1 data point: {points[0].v}{unitLabel} (week {points[0].wk}). Keep logging to see a trend.</p>;
     }
 
     const minWk = points[0].wk, maxWk = points[points.length - 1].wk;
@@ -343,7 +343,7 @@ function ExerciseChart({ ex }: { ex: ExerciseProgress }) {
 
   return (
     <div>
-      <p className="text-xs text-gray-600 mb-2">Sets per week (no numeric value recorded)</p>
+      <p className="text-xs text-gray-400 mb-2">Sets per week (no numeric value recorded)</p>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ maxHeight: H }}>
         <text x={toX(bars[0].wk)} y={H - 4} textAnchor="middle" fill="#4b5563" fontSize={8}>W{bars[0].wk}</text>
         <text x={toX(bars[bars.length - 1].wk)} y={H - 4} textAnchor="middle" fill="#4b5563" fontSize={8}>W{bars[bars.length - 1].wk}</text>

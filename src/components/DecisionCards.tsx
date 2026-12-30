@@ -37,13 +37,13 @@ function Card({ d, onMark }: { d: Decision; onMark: (id: string, s: 'Confirmed' 
 
       {d.trigger && (
         <div className="text-xs text-gray-400 mb-3">
-          <span className="text-gray-600">Would change if: </span>
+          <span className="text-gray-400">Would change if: </span>
           {d.trigger}
         </div>
       )}
 
       {d.outcomeNote && (
-        <div className="text-xs text-gray-500 italic mb-3">{d.outcomeNote}</div>
+        <div className="text-xs text-gray-400 italic mb-3">{d.outcomeNote}</div>
       )}
 
       <div className="flex gap-2">
@@ -70,7 +70,7 @@ export default function DecisionCards() {
   const { decisions, loading, error, markStatus, refresh } = useDecisions();
 
   if (loading) {
-    return <div className="text-xs text-gray-600 py-4 text-center">Loading decisions…</div>;
+    return <div className="text-xs text-gray-400 py-4 text-center">Loading decisions…</div>;
   }
 
   if (error) {
@@ -83,7 +83,7 @@ export default function DecisionCards() {
   const active = decisions.filter((d) => d.status === 'Active' && !isDue(d));
 
   if (decisions.length === 0) {
-    return <div className="text-xs text-gray-600 py-4 text-center">No decisions yet.</div>;
+    return <div className="text-xs text-gray-400 py-4 text-center">No decisions yet.</div>;
   }
 
   return (
@@ -96,7 +96,7 @@ export default function DecisionCards() {
 
       {active.length > 0 && (
         <details className="group">
-          <summary className="text-xs text-gray-600 cursor-pointer hover:text-gray-400 list-none flex items-center gap-1">
+          <summary className="text-xs text-gray-400 cursor-pointer hover:text-gray-400 list-none flex items-center gap-1">
             <span className="group-open:rotate-90 transition-transform inline-block">▶</span>
             {active.length} active decision{active.length !== 1 ? 's' : ''}
           </summary>
@@ -108,7 +108,7 @@ export default function DecisionCards() {
 
       <button
         onClick={refresh}
-        className="text-xs text-gray-600 hover:text-gray-400 w-full text-center py-1"
+        className="text-xs text-gray-400 hover:text-gray-400 w-full text-center py-1"
       >
         Refresh
       </button>

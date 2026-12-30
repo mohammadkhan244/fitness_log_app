@@ -41,7 +41,7 @@ const STATUS_BADGE: Record<CapabilityStatus, string> = {
   'building':           'bg-blue-900/50 text-blue-300',
   'confirmed-transfer': 'bg-indigo-900/70 text-indigo-200',
   'flagged':            'bg-amber-900/60 text-amber-300',
-  'untested':           'bg-gray-900 text-gray-500',
+  'untested':           'bg-gray-900 text-gray-400',
 };
 
 // ─── TodaysMechanismCard ──────────────────────────────────────────────────────
@@ -73,7 +73,7 @@ export default function TodaysMechanismCard({
         {sets.map((s, i) => {
           const val = formatValue(s);
           return (
-            <p key={i} className="text-xs text-gray-500">
+            <p key={i} className="text-xs text-gray-400">
               Logged today: {s.exercise}, {s.category}{val ? `, ${val}` : ''}.
             </p>
           );
@@ -88,14 +88,14 @@ export default function TodaysMechanismCard({
       .map((s) => `${s.exercise} on ${formatDate(s.date)}`)
       .join('; ');
     triggerNode = (
-      <p className="text-xs text-gray-500">
+      <p className="text-xs text-gray-400">
         {oldLabel} → {newLabel} as of {formatDate(result.changeDate)}
         {backingText ? `, backed by: ${backingText}.` : '.'}
       </p>
     );
   } else if (triggerCase === 'fallback' && result.lastDate) {
     triggerNode = (
-      <p className="text-xs text-gray-500">
+      <p className="text-xs text-gray-400">
         Last touched {formatDate(result.lastDate)}: {result.lastExercise}.
       </p>
     );
@@ -120,7 +120,7 @@ export default function TodaysMechanismCard({
 
       {/* Static science note */}
       {capability.science && (
-        <p className="text-xs text-gray-500 leading-relaxed">{capability.science}</p>
+        <p className="text-xs text-gray-400 leading-relaxed">{capability.science}</p>
       )}
 
       {/* Dynamic trigger line */}
@@ -131,7 +131,7 @@ export default function TodaysMechanismCard({
         <button
           type="button"
           onClick={() => onNavigateToCapabilities?.(capability.id)}
-          className="text-xs text-gray-500 hover:text-gray-300 active:text-gray-200 transition-colors"
+          className="text-xs text-gray-400 hover:text-gray-300 active:text-gray-200 transition-colors"
         >
           View in Capabilities →
         </button>

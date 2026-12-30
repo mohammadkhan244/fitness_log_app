@@ -125,7 +125,7 @@ export default function MobilityFocusCard({ mobility }: Props) {
             <span className="text-sm font-semibold text-cyan-400">
               {meta?.displayName ?? focus.muscle}
             </span>
-            <span className="text-xs text-gray-600">
+            <span className="text-xs text-gray-400">
               {focus.sessions === 0
                 ? 'no sessions yet'
                 : `${focus.sessions} session${focus.sessions !== 1 ? 's' : ''}`}

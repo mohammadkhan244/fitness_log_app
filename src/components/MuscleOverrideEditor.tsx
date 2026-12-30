@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { MUSCLE_LIST, type Muscle } from '../hooks/useBodyMap';
-import { useExerciseMuscleOverrides } from '../hooks/useExerciseMuscleOverrides';
+import { useEffect, useState } from 'react';
+import { mapExerciseToMuscles, MUSCLE_LIST, type Muscle } from '../hooks/useBodyMap';
+import { findMuscleOverride, saveMuscleOverride } from '../hooks/useExerciseMuscleOverrides';
 import { normalizeExerciseName } from '../utils/normalizeExerciseName';
 import { SUGGESTED_OVERRIDES } from '../data/suggestedMuscleOverrides';
 import type { MovementPattern } from '../types';
@@ -19,7 +19,7 @@ export default function MuscleOverrideEditor({ exerciseName, onClose }: Props) {
   const suggestion = SUGGESTED_OVERRIDES[normalized];
 
   const [primary, setPrimary] = useState<Set<Muscle>>(
-    new Set(suggestion?.primaryMuscles ?? []),
+    new Set(suggestion?.primaryMuscles ?? mapExerciseToMuscles(exerciseName)),
   );
   const [secondary, setSecondary] = useState<Set<Muscle>>(
     new Set(suggestion?.secondaryMuscles ?? []),
@@ -29,32 +29,60 @@ export default function MuscleOverrideEditor({ exerciseName, onClose }: Props) {
   );
   const [saving, setSaving] = useState(false);
 
-  const { addOverride } = useExerciseMuscleOverrides();
+  const [error, setError] = useState('');
+  const [isMine, setIsMine] = useState(false);
 
-  function toggleMuscle(
-    muscle: Muscle,
-    set: Set<Muscle>,
-    setFn: React.Dispatch<React.SetStateAction<Set<Muscle>>>,
-  ) {
-    setFn((prev) => {
-      const next = new Set(prev);
-      if (next.has(muscle)) next.delete(muscle);
-      else next.add(muscle);
-      return next;
+  // Start from the mapping you saved before, if there is one.
+  useEffect(() => {
+    let cancelled = false;
+    void findMuscleOverride(exerciseName).then((mine) => {
+      if (!mine || cancelled) return;
+      setPrimary(new Set(mine.primaryMuscles as Muscle[]));
+      setSecondary(new Set(mine.secondaryMuscles as Muscle[]));
+      setPattern(mine.movementPattern);
+      setIsMine(true);
     });
+    return () => { cancelled = true; };
+  }, [exerciseName]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  /** A muscle is primary or secondary, never both (that would count it twice). */
+  function toggle(muscle: Muscle, target: 'primary' | 'secondary') {
+    setError('');
+    const flip = (on: boolean) => (prev: Set<Muscle>) => {
+      const next = new Set(prev);
+      if (on && !next.has(muscle)) next.add(muscle);
+      else next.delete(muscle);
+      return next;
+    };
+    setPrimary(flip(target === 'primary'));
+    setSecondary(flip(target === 'secondary'));
   }
 
   async function handleSave() {
-    if (primary.size === 0 && secondary.size === 0) return;
+    if (primary.size === 0) {
+      setError('Pick at least one main muscle.');
+      return;
+    }
     setSaving(true);
-    await addOverride({
-      displayName: exerciseName,
-      primaryMuscles: Array.from(primary),
-      secondaryMuscles: Array.from(secondary),
-      movementPattern: pattern,
-    });
-    setSaving(false);
-    onClose();
+    try {
+      await saveMuscleOverride({
+        displayName: exerciseName,
+        primaryMuscles: Array.from(primary),
+        secondaryMuscles: Array.from(secondary),
+        movementPattern: pattern,
+      });
+      onClose();
+    } catch (err) {
+      console.error(err);
+      setError("Couldn't save. Try again.");
+      setSaving(false);
+    }
   }
 
   return (
@@ -63,7 +91,9 @@ export default function MuscleOverrideEditor({ exerciseName, onClose }: Props) {
       onClick={onClose}
     >
       <div
-        className="bg-gray-900 rounded-t-2xl max-h-[90vh] overflow-auto"
+        role="dialog"
+        aria-label={`Muscles for ${exerciseName}`}
+        className="bg-gray-900 rounded-t-2xl max-h-[90vh] overflow-auto pb-[env(safe-area-inset-bottom)] w-full max-w-lg mx-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Handle */}
@@ -75,44 +105,47 @@ export default function MuscleOverrideEditor({ exerciseName, onClose }: Props) {
           <div className="flex items-start justify-between mb-4">
             <div>
               <h2 className="text-base font-semibold text-gray-100">{exerciseName}</h2>
-              {suggestion && (
-                <span className="text-xs text-amber-500">suggested — review before saving</span>
-              )}
-              {suggestion?.confidence === 'L' && (
-                <span className="text-xs text-yellow-500 block mt-0.5">low confidence — review carefully</span>
-              )}
+              <p className="text-sm text-gray-400">
+                {isMine
+                  ? 'Your saved choice.'
+                  : suggestion?.confidence === 'L'
+                    ? "We're unsure about this one, so check it closely."
+                    : primary.size > 0 ? 'Our suggestion. Change anything that looks off.' : 'Which muscles does it work?'}
+              </p>
             </div>
-            <button onClick={onClose} className="text-gray-500 hover:text-gray-300 text-xl leading-none">×</button>
+            <button onClick={onClose} className="text-gray-400 hover:text-gray-300 w-11 h-11 -mt-2 -mr-2 text-2xl leading-none" aria-label="Close">×</button>
           </div>
 
           {/* Primary muscles */}
-          <p className="text-xs font-medium text-gray-400 mb-2">
-            Primary muscles <span className="text-gray-600">(full set credit)</span>
+          <p className="text-sm font-medium text-gray-300 mb-2">
+            Main muscles <span className="text-gray-400">(each set counts fully)</span>
           </p>
           <MuscleGrid
             selected={primary}
-            onToggle={(m) => toggleMuscle(m, primary, setPrimary)}
-            activeClass="bg-orange-600 text-white"
+            onToggle={(m) => toggle(m, 'primary')}
+            activeClass="bg-orange-700 text-white"
           />
 
           {/* Secondary muscles */}
-          <p className="text-xs font-medium text-gray-400 mt-4 mb-2">
-            Secondary muscles <span className="text-gray-600">(0.5× credit)</span>
+          <p className="text-sm font-medium text-gray-300 mt-4 mb-2">
+            Helping muscles <span className="text-gray-400">(each set counts half)</span>
           </p>
           <MuscleGrid
             selected={secondary}
-            onToggle={(m) => toggleMuscle(m, secondary, setSecondary)}
+            onToggle={(m) => toggle(m, 'secondary')}
             activeClass="bg-blue-700 text-white"
           />
 
           {/* Movement pattern */}
-          <p className="text-xs font-medium text-gray-400 mt-4 mb-2">Movement pattern</p>
+          <p className="text-sm font-medium text-gray-300 mt-4 mb-2">Movement pattern</p>
           <div className="flex flex-wrap gap-2">
             {PATTERNS.map((p) => (
               <button
                 key={p}
+                type="button"
+                aria-pressed={pattern === p}
                 onClick={() => setPattern(p)}
-                className={`px-3 py-1 rounded-full text-xs border transition-colors ${
+                className={`px-4 h-11 rounded-full text-sm border ${
                   pattern === p
                     ? 'bg-white text-gray-900 border-white'
                     : 'border-gray-700 text-gray-400 hover:border-gray-500'
@@ -123,20 +156,25 @@ export default function MuscleOverrideEditor({ exerciseName, onClose }: Props) {
             ))}
           </div>
 
-          {/* Actions */}
-          <div className="flex gap-3 mt-6">
+          {(pattern === 'mobility' || pattern === 'stretching') && (
+            <p className="mt-2 text-sm text-gray-400">Shows on the mobility map instead of strength.</p>
+          )}
+
+          {error && <p role="alert" className="mt-4 text-sm text-red-300">{error}</p>}
+
+          <div className="flex gap-3 mt-4">
             <button
               onClick={onClose}
-              className="flex-1 py-2.5 text-sm text-gray-400 border border-gray-700 rounded-xl hover:border-gray-500"
+              className="flex-1 h-12 text-base text-gray-400 border border-gray-700 rounded-xl hover:border-gray-500"
             >
               Cancel
             </button>
             <button
               onClick={handleSave}
-              disabled={saving || (primary.size === 0 && secondary.size === 0)}
-              className="flex-1 py-2.5 text-sm font-medium bg-white text-gray-900 rounded-xl disabled:opacity-40"
+              disabled={saving}
+              className="flex-1 h-12 text-base font-medium bg-blue-600 hover:bg-blue-500 text-white rounded-xl disabled:opacity-60"
             >
-              {saving ? 'Saving…' : 'Save mapping'}
+              {saving ? 'Saving…' : 'Save muscles'}
             </button>
           </div>
         </div>
@@ -159,11 +197,13 @@ function MuscleGrid({
       {MUSCLE_LIST.map((m) => (
         <button
           key={m}
+          type="button"
+          aria-pressed={selected.has(m)}
           onClick={() => onToggle(m)}
-          className={`px-2 py-1.5 rounded-lg text-xs border transition-colors ${
+          className={`px-1 h-11 rounded-lg text-sm border ${
             selected.has(m)
               ? activeClass + ' border-transparent'
-              : 'border-gray-800 text-gray-500 hover:border-gray-600 hover:text-gray-300'
+              : 'border-gray-800 text-gray-400 hover:border-gray-600 hover:text-gray-300'
           }`}
         >
           {m}

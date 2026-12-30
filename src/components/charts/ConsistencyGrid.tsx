@@ -72,7 +72,7 @@ export default function ConsistencyGrid({ weeks, totalWeeks = 65, onWeekClick, s
         })}
       </div>
 
-      <div className="flex justify-between text-xs text-gray-600 mt-1">
+      <div className="flex justify-between text-xs text-gray-400 mt-1">
         <span>Wk 1</span>
         <span>Wk 65</span>
       </div>

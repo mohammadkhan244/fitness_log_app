@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import CapabilitiesScreen from './components/CapabilitiesScreen';
 import DashboardScreen from './components/DashboardScreen';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -10,6 +10,14 @@ import { useCapabilityBadge } from './hooks/useBadge';
 import { useSync } from './hooks/useSync';
 
 type Tab = 'log' | 'dashboard' | 'insights' | 'capabilities' | 'science';
+
+const TABS: Array<{ id: Tab; label: string; icon: string }> = [
+  { id: 'log', label: 'Log', icon: 'M12 5v14M5 12h14' },
+  { id: 'dashboard', label: 'Dashboard', icon: 'M5 20v-7M12 20V4M19 20v-10' },
+  { id: 'insights', label: 'Insights', icon: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5.9 1 .9 1.6h5.2c0-.6.3-1.1.9-1.6A6 6 0 0 0 12 3z' },
+  { id: 'capabilities', label: 'Capabilities', icon: 'M4 12l5 5L20 6' },
+  { id: 'science', label: 'Science', icon: 'M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 1h13' },
+];
 
 // Extend Navigator type for Web App Badging API (not yet in all TS lib versions)
 declare global {
@@ -24,9 +32,6 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('log');
   const [scienceTarget, setScienceTarget] = useState<string | undefined>(undefined);
   const [capabilitiesTarget, setCapabilitiesTarget] = useState<string | undefined>(undefined);
-  const [saving, setSaving] = useState(false);
-  const [saveMsg, setSaveMsg] = useState('');
-  const logSaveTrigger = useRef<() => void>(() => {});
 
   const { hasBadge, badgeLabel, badgeCapabilityId, acknowledge } = useCapabilityBadge();
 
@@ -50,26 +55,19 @@ export default function App() {
     setTab('capabilities');
   }
 
-  // On the log tab the bottom bar is taller (save row + tab row)
-  const bottomBarHeight = tab === 'log' ? '7rem' : '3rem';
-
   return (
     <ErrorBoundary>
     <div className="min-h-screen bg-gray-950 text-gray-100 flex flex-col">
       <SyncStatus {...syncState} />
 
       <div
-        className="flex-1 overflow-auto"
-        style={{ paddingBottom: `calc(${bottomBarHeight} + env(safe-area-inset-bottom, 0px))` }}
+        className="flex-1"
+        style={{ paddingBottom: 'calc(var(--nav-h) + env(safe-area-inset-bottom, 0px))' }}
       >
-        {tab === 'log' && (
-          <LogScreen
-            sync={syncState.sync}
-            saveTrigger={logSaveTrigger}
-            onSavingChange={(s, m) => { setSaving(s); setSaveMsg(m); }}
-          />
-        )}
-        {tab === 'dashboard' && <DashboardScreen />}
+        {/* One boundary per tab: a broken screen never takes down the others. */}
+        <ErrorBoundary key={tab}>
+        {tab === 'log' && <LogScreen sync={syncState.sync} />}
+        {tab === 'dashboard' && <DashboardScreen sync={syncState.sync} />}
         {tab === 'insights' && (
           <InsightsScreen
             onNavigateToCapabilities={navigateToCapabilities}
@@ -85,68 +83,46 @@ export default function App() {
           />
         )}
         {tab === 'science' && <ScienceScreen targetId={scienceTarget} />}
+        </ErrorBoundary>
       </div>
 
-      {/* Unified bottom bar */}
-      <div
+      <nav
+        aria-label="Main"
         className="fixed bottom-0 inset-x-0 z-20 bg-gray-900 border-t border-gray-800"
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
-        {/* Save row — log tab only */}
-        {tab === 'log' && (
-          <div className="px-4 pt-2 pb-1">
-            <button
-              type="button"
-              onClick={() => logSaveTrigger.current()}
-              disabled={saving}
-              className="w-full h-11 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 disabled:opacity-50 rounded-xl text-sm font-semibold text-white transition-colors flex items-center justify-center gap-2"
-            >
-              {saving ? 'Saving…' : 'Save session'}
-              {saveMsg && !saving && (
-                <span className="text-blue-200 text-xs font-normal">· {saveMsg}</span>
-              )}
-            </button>
-          </div>
-        )}
-
-        {/* Tab row */}
-        <div className="flex h-12">
-          {(
-            [
-              { id: 'log',          label: 'Log' },
-              { id: 'dashboard',    label: 'Dashboard' },
-              { id: 'insights',     label: 'Insights' },
-              { id: 'capabilities', label: 'Capabilities' },
-              { id: 'science',      label: 'Science' },
-            ] as { id: Tab; label: string }[]
-          ).map(({ id, label }) => (
-            <button
-              key={id}
-              onClick={() => {
-                if (id === 'capabilities') acknowledge();
-                if (id !== 'science') setScienceTarget(undefined);
-                if (id !== 'capabilities') setCapabilitiesTarget(undefined);
-                setTab(id);
-              }}
-              className={`flex-1 text-xs font-medium transition-colors flex flex-col items-center justify-center gap-0 ${
-                tab === id ? 'text-white' : 'text-gray-500 hover:text-gray-300'
-              }`}
-            >
-              <span className="relative inline-block leading-none">
-                {label}
-                {id === 'capabilities' && hasBadge && (
-                  <span className="absolute -top-1.5 -right-2.5 w-2 h-2 bg-red-500 rounded-full" />
-                )}
-              </span>
-              {id === 'capabilities' && badgeLabel && (
-                <span className="text-[9px] text-red-400/80 font-normal mt-0.5 max-w-[72px] truncate leading-none">
-                  {badgeLabel}
+        <div className="flex max-w-lg mx-auto h-[var(--nav-h)]">
+          {TABS.map(({ id, label, icon }) => {
+            const showBadge = id === 'capabilities' && hasBadge;
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-current={tab === id ? 'page' : undefined}
+                onClick={() => {
+                  if (id === 'capabilities') acknowledge();
+                  if (id !== 'science') setScienceTarget(undefined);
+                  if (id !== 'capabilities') setCapabilitiesTarget(undefined);
+                  setTab(id);
+                  window.scrollTo(0, 0);
+                }}
+                className={`flex-1 min-w-0 text-xs font-medium flex flex-col items-center justify-center gap-1 ${
+                  tab === id ? 'text-blue-300' : 'text-gray-400 hover:text-gray-200'
+                }`}
+              >
+                <span className="relative">
+                  <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d={icon} />
+                  </svg>
+                  {showBadge && <span className="absolute -top-0.5 -right-1 w-2.5 h-2.5 bg-red-500 rounded-full" />}
                 </span>
-              )}
-            </button>
-          ))}
+                {label}
+                {showBadge && <span className="sr-only">, new: {badgeLabel}</span>}
+              </button>
+            );
+          })}
         </div>
-      </div>
+      </nav>
     </div>
     </ErrorBoundary>
   );

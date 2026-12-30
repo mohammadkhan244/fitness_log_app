@@ -16,28 +16,36 @@ const SECTIONS: Array<{ id: Section; label: string }> = [
   { id: 'benchmarks', label: 'Benchmarks'  },
 ];
 
-export default function DashboardScreen() {
+export default function DashboardScreen({ sync }: { sync: () => Promise<void> }) {
   const [section, setSection] = useState<Section>('overview');
   const [selectedWeek, setSelectedWeek] = useState<number | null>(null);
   const [editingExercise, setEditingExercise] = useState<string | null>(null);
   const data = useDashboardData();
-  const { strength: bodyMapData, patternConflicts } = useBodyMap();
+  const { strength: bodyMapData, mobility, patternConflicts } = useBodyMap();
+  // Strength and mobility each keep their own list; show one, with sets combined.
+  const unmapped = Array.from(
+    [...bodyMapData.unmapped, ...mobility.unmapped].reduce(
+      (m, u) => m.set(u.name, (m.get(u.name) ?? 0) + u.sets),
+      new Map<string, number>(),
+    ),
+    ([name, sets]) => ({ name, sets }),
+  );
 
   return (
     <div className="max-w-lg mx-auto">
       {/* Tab bar */}
       <div
-        className="flex border-b border-gray-800 sticky top-0 bg-gray-950 z-10 overflow-x-auto"
+        className="flex border-b border-gray-800 sticky top-11 bg-gray-950 z-10 overflow-x-auto"
         style={{ scrollbarWidth: 'none' }}
       >
         {SECTIONS.map((s) => (
           <button
             key={s.id}
             onClick={() => setSection(s.id)}
-            className={`flex-1 py-2.5 text-xs font-medium whitespace-nowrap transition-colors ${
+            className={`flex-1 h-11 text-sm font-medium whitespace-nowrap transition-colors ${
               section === s.id
                 ? 'text-white border-b-2 border-white'
-                : 'text-gray-500 hover:text-gray-300'
+                : 'text-gray-400 hover:text-gray-300'
             }`}
           >
             {s.label}
@@ -47,25 +55,45 @@ export default function DashboardScreen() {
 
       <div className="p-4 space-y-6">
         {section !== 'progress' && data.loading && (
-          <div className="text-xs text-gray-600 text-center py-8">
+          <div className="text-xs text-gray-400 text-center py-8">
             Loading {data.totalSets > 0 ? `${data.totalSets} sets` : 'data'}…
           </div>
         )}
 
         {section !== 'progress' && !data.loading && data.totalSets === 0 && (
-          <div className="text-xs text-gray-600 text-center py-8">
-            No data yet — log a session or wait for the import to finish.
+          <div className="text-xs text-gray-400 text-center py-8">
+            No workouts here yet. Log one, or tap Sync now to bring in your Notion history.
           </div>
         )}
 
         {/* Overview */}
         {section === 'overview' && !data.loading && data.totalSets > 0 && (
           <div className="space-y-6">
+            {unmapped.length > 0 && (
+              <section className="rounded-2xl border border-amber-800 bg-amber-950/40 p-4">
+                <h2 className="text-base font-semibold text-amber-200">
+                  {unmapped.length} exercise{unmapped.length === 1 ? " isn't" : "s aren't"} on your body map
+                </h2>
+                <p className="text-sm text-gray-300 mb-2">Tap one to choose its muscles. Past sets will count too.</p>
+                {unmapped.map(({ name, sets }) => (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => setEditingExercise(name)}
+                    className="w-full min-h-11 flex items-center justify-between gap-3 border-t border-amber-900/60 text-left"
+                  >
+                    <span className="text-sm text-gray-100">{name}</span>
+                    <span className="text-sm text-gray-300 flex-shrink-0">{sets} set{sets !== 1 ? 's' : ''} ›</span>
+                  </button>
+                ))}
+              </section>
+            )}
+
             <DailyFocusCard bodyMap={bodyMapData} week={data.maxWeek} />
 
             <div>
-              <SectionTitle>65-Week Training Map</SectionTitle>
-              <p className="text-xs text-gray-500 mb-3">
+              <SectionTitle>Training map</SectionTitle>
+              <p className="text-xs text-gray-400 mb-3">
                 Each cell = one week. Brighter = more sets. Tap to drill in.
               </p>
               <ConsistencyGrid
@@ -80,38 +108,21 @@ export default function DashboardScreen() {
             <Stat label="Weeks active"       value={String(data.weeks.filter((w) => w.totalSets > 0).length)} />
             <Stat label="Exercises tracked"  value={String(data.allExercises.length)} />
 
-            {bodyMapData.unmapped.length > 0 && (
-              <div>
-                <SectionTitle>Unmapped Exercises</SectionTitle>
-                <p className="text-xs text-gray-500 mb-3">
-                  These exercises have no muscle mapping. Tap to define one.
-                </p>
-                {bodyMapData.unmapped.map(({ name, sets }) => (
-                  <button
-                    key={name}
-                    onClick={() => setEditingExercise(name)}
-                    className="w-full flex items-center justify-between py-2 border-b border-gray-900 text-left"
-                  >
-                    <span className="text-xs text-gray-300">{name}</span>
-                    <span className="text-xs text-gray-500">{sets} set{sets !== 1 ? 's' : ''} ›</span>
-                  </button>
-                ))}
-              </div>
-            )}
-
             {patternConflicts.length > 0 && (
-              <div>
-                <SectionTitle>Classification Conflicts</SectionTitle>
-                <p className="text-xs text-gray-500 mb-3">
-                  These exercises have a movement pattern that disagrees with how they were logged (reps vs. timed/no-load).
+              <details>
+                <summary className="min-h-11 flex items-center cursor-pointer text-sm text-gray-300">
+                  {patternConflicts.length} exercise{patternConflicts.length === 1 ? '' : 's'} logged differently than expected ›
+                </summary>
+                <p className="text-sm text-gray-400 mb-2">
+                  How these were logged (reps or timed) doesn't match their movement pattern. They still count. Tap one to change its pattern.
                 </p>
                 {patternConflicts.map(({ exercise, detail }) => (
-                  <div key={exercise} className="py-2 border-b border-gray-900">
+                  <button key={exercise} type="button" onClick={() => setEditingExercise(exercise)} className="block w-full text-left py-3 border-b border-gray-900">
                     <span className="text-xs text-gray-300">{exercise}</span>
-                    <span className="text-xs text-gray-600 block mt-0.5">{detail}</span>
-                  </div>
+                    <span className="text-xs text-gray-400 block mt-0.5">{detail}</span>
+                  </button>
                 ))}
-              </div>
+              </details>
             )}
           </div>
         )}
@@ -129,7 +140,7 @@ export default function DashboardScreen() {
           <div className="space-y-4">
             <SectionTitle>Benchmark Progression</SectionTitle>
             {data.benchmarks.length === 0 ? (
-              <p className="text-xs text-gray-600">
+              <p className="text-xs text-gray-400">
                 No benchmark data yet. Log sets with Category = "Benchmark" to see charts here.
               </p>
             ) : (
@@ -140,7 +151,7 @@ export default function DashboardScreen() {
       </div>
 
       {selectedWeek !== null && (
-        <WeekDetail week={selectedWeek} onClose={() => setSelectedWeek(null)} />
+        <WeekDetail week={selectedWeek} sync={sync} onClose={() => setSelectedWeek(null)} />
       )}
 
       {editingExercise !== null && (
@@ -160,7 +171,7 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between py-2 border-b border-gray-900">
-      <span className="text-xs text-gray-500">{label}</span>
+      <span className="text-xs text-gray-400">{label}</span>
       <span className="text-sm font-medium text-gray-200">{value}</span>
     </div>
   );
