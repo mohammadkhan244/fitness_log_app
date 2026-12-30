@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { BodyMapData, Muscle } from '../../hooks/useBodyMap';
 import MuscleOverrideEditor from '../MuscleOverrideEditor';
+import AddExerciseToMuscle from '../AddExerciseToMuscle';
 
 interface Props {
   strength: BodyMapData;
@@ -274,6 +275,10 @@ export default function BodyMap({ strength, mobility, mode, onModeChange }: Prop
   const [view, setView] = useState<View>('front');
   const [selected, setSelected] = useState<Muscle | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
+  const [addingExercise, setAddingExercise] = useState(false);
+
+  // Reset add panel when the selected muscle changes
+  useEffect(() => { setAddingExercise(false); }, [selected]);
 
   const activeData = mode === 'strength' ? strength : mobility;
   const { muscleSets, muscleExercises, unmapped } = activeData;
@@ -521,6 +526,13 @@ export default function BodyMap({ strength, mobility, mode, onModeChange }: Prop
               </ul>
             </details>
           )}
+          <button
+            type="button"
+            onClick={() => setAddingExercise(true)}
+            className="text-xs text-blue-400 hover:text-blue-300 py-1"
+          >
+            + Add an exercise
+          </button>
           {/* Strength analysis only — mobility map doesn't have push/pull context */}
           {mode === 'strength' && (
             <MuscleAnalysis
@@ -568,6 +580,13 @@ export default function BodyMap({ strength, mobility, mode, onModeChange }: Prop
       )}
 
       {editing && <MuscleOverrideEditor exerciseName={editing} onClose={() => setEditing(null)} />}
+      {addingExercise && selected && (
+        <AddExerciseToMuscle
+          muscle={selected}
+          mode={mode}
+          onClose={() => setAddingExercise(false)}
+        />
+      )}
     </div>
   );
 }

@@ -1,6 +1,8 @@
 import type { BodyMapData, Muscle } from '../hooks/useBodyMap';
 import { useCapabilities } from '../hooks/useCapabilities';
 import type { CapabilityResult } from '../hooks/useCapabilities';
+import { MUSCLE_MOBILITY_FALLBACK } from '../config/muscleMetadata';
+import { getSuggestedExercises } from '../utils/getSuggestedExercises';
 
 interface Props {
   mobility: BodyMapData;
@@ -36,46 +38,36 @@ function buildCoveredMuscles(capabilities: CapabilityResult[]): Set<Muscle> {
 interface MuscleMeta {
   displayName?: string;
   why: string;
-  exercises: string[];
 }
 
-const MUSCLE_META: Record<string, MuscleMeta> = {
+const MOBILITY_WHY: Record<string, MuscleMeta> = {
   'Hip Flexors': {
     why: "Tight hip flexors limit how low you can squat, how straight your handstand looks, and how long your running stride is. When they're tight, your lower back does extra work to compensate.",
-    exercises: ['90/90 hip stretch', 'Couch stretch', 'Kneeling lunge stretch'],
   },
   'Hamstrings': {
     why: 'Short hamstrings put extra load on your lower back every time you hinge forward. Strong hamstrings without flexibility means stored tension — not actual usable range.',
-    exercises: ['Pancake stretch', 'Standing forward fold', 'Single-leg hamstring stretch'],
   },
   'Lower Back': {
     why: "A stiff lower back transfers force through your joints instead of your muscles. Keeping it mobile means your muscles do the work — not your discs and joints.",
-    exercises: ["Child's pose", 'Cat-cow', 'Jefferson curl (unloaded)'],
   },
   'Shoulders': {
     why: 'Shoulder mobility limits how good your handstand looks and how well you can press overhead. Your strength gets you to the range you have. Mobility decides what that range is.',
-    exercises: ['Thread the needle', 'Doorway chest stretch', 'Cross-body shoulder stretch'],
   },
   'Upper Back': {
     why: "A stiff upper back (the mid-spine between neck and lower back) forces your lower back to compensate on overhead work. Freeing it up is key to a clean handstand.",
-    exercises: ['Thread the needle', 'Thoracic rotation', 'Book openings'],
   },
   'Calves': {
     why: 'Limited ankle flexibility (how far your shin can tilt forward) causes your heels to rise in squats and puts extra stress on your Achilles when landing. Good ankle range makes jumps and sprints safer and more powerful.',
-    exercises: ['Standing calf stretch', 'Ankle mobility circles', 'Downward dog'],
   },
   'Forearms': {
     displayName: 'Wrist extension',
     why: 'Wrist extension range (how far back your wrist bends) limits your handstand, push-up depth, and pressing overhead. It\'s often the hidden limit on pressing skills.',
-    exercises: ['Wrist extension stretch', 'Prayer stretch', 'Wrist circles'],
   },
   'Glutes': {
     why: 'Tight glutes and hip rotators limit how wide your squat stance can be and how stable you are on one leg. Glute mobility lets your glute strength actually work through a full range.',
-    exercises: ['Pigeon pose', '90/90 hip rotation', 'Figure-four stretch'],
   },
   'Quads': {
     why: 'Quad flexibility determines how deep you can squat. Tight quads from lots of training without stretching build up tension in the knee over time.',
-    exercises: ['Couch stretch', 'Standing quad stretch', 'Kneeling quad stretch'],
   },
 };
 
@@ -103,7 +95,10 @@ export default function MobilityFocusCard({ mobility }: Props) {
     candidates.length === 0 || candidates.every((m) => (mobility.muscleSets.get(m) ?? 0) >= 3);
 
   const focus = allCovered ? null : findFocus(mobility.muscleSets, covered);
-  const meta = focus ? MUSCLE_META[focus.muscle] : null;
+  const meta = focus ? MOBILITY_WHY[focus.muscle] : null;
+  const exercises = focus
+    ? getSuggestedExercises(focus.muscle, mobility, MUSCLE_MOBILITY_FALLBACK[focus.muscle] ?? [])
+    : [];
 
   return (
     <div className="bg-gray-900 border border-gray-800 rounded-xl p-4 space-y-3">
@@ -134,13 +129,15 @@ export default function MobilityFocusCard({ mobility }: Props) {
           {meta && (
             <>
               <p className="text-xs text-gray-400 leading-relaxed">{meta.why}</p>
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                {meta.exercises.map((ex) => (
-                  <span key={ex} className="text-xs bg-gray-800 text-gray-300 px-2 py-1 rounded-lg">
-                    {ex}
-                  </span>
-                ))}
-              </div>
+              {exercises.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {exercises.map((ex) => (
+                    <span key={ex} className="text-xs bg-gray-800 text-gray-300 px-2 py-1 rounded-lg">
+                      {ex}
+                    </span>
+                  ))}
+                </div>
+              )}
             </>
           )}
         </div>
