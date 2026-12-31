@@ -31,7 +31,7 @@ function loadSession(): SessionValues {
 function newRow(): RowState {
   return {
     key: crypto.randomUUID(),
-    exercise: '', category: '', equipment: 'Bodyweight',
+    exercise: '', category: '', equipment: '',
     sets: '', reps: '', unit: 'reps', load: '',
     jointAngle: '', joint: '', side: '', rpe: '', notes: '',
   };
@@ -151,7 +151,10 @@ export default function LogScreen({ sync }: { sync: () => Promise<void> }) {
     }
   }
 
-  const setCount = rows.filter((r) => !isBlankRow(r)).reduce((n, r) => n + (Number(r.sets) || 1), 0);
+  const setCount = rows.filter((r) => !isBlankRow(r)).reduce((n, r) => {
+    if (r.perSetLines && r.perSetLines.length > 0) return n + r.perSetLines.length;
+    return n + (Number(r.sets) || 1);
+  }, 0);
 
   return (
     <div className="max-w-lg mx-auto pb-24">

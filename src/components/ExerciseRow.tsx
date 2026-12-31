@@ -4,6 +4,11 @@ import type { Category, Equipment, JointType, Side, Unit } from '../types';
 import { describeLastTime, formatDay, type LastTime, type RowErrors } from '../utils/logEntry';
 import Autocomplete from './Autocomplete';
 
+export interface SetLine {
+  reps: string;
+  load: string;
+}
+
 export interface RowState {
   key: string;
   exercise: string;
@@ -20,6 +25,8 @@ export interface RowState {
   notes: string;
   /** Category came from your history, not from you, so it may still be replaced. */
   prefilled?: boolean;
+  /** Present when the user has chosen different weight or reps per set. */
+  perSetLines?: SetLine[];
 }
 
 interface Props {
@@ -51,13 +58,65 @@ export default function ExerciseRow({
     !exerciseNames.some((n) => n.toLowerCase() === row.exercise.trim().toLowerCase());
 
   function repeatLast(l: LastTime) {
+    if (l.setLines) {
+      onChange({
+        category: l.category || row.category,
+        equipment: l.equipment ?? row.equipment,
+        sets: String(l.sets),
+        unit: l.unit && l.unit !== 'none' ? l.unit : row.unit,
+        perSetLines: l.setLines.map((s) => ({
+          reps: s.value != null ? String(s.value) : '',
+          load: s.load != null ? String(s.load) : '',
+        })),
+      });
+    } else {
+      onChange({
+        category: l.category || row.category,
+        equipment: l.equipment ?? row.equipment,
+        sets: String(l.sets),
+        reps: l.value != null ? String(l.value) : '',
+        unit: l.unit && l.unit !== 'none' ? l.unit : row.unit,
+        load: l.load != null ? String(l.load) : '',
+      });
+    }
+  }
+
+  function switchToPerSet() {
+    const count = Math.max(1, Number(row.sets) || 1);
     onChange({
-      category: l.category || row.category,
-      equipment: l.equipment ?? row.equipment,
-      sets: String(l.sets),
-      reps: l.value != null ? String(l.value) : '',
-      unit: l.unit && l.unit !== 'none' ? l.unit : row.unit,
-      load: l.load != null ? String(l.load) : '',
+      perSetLines: Array.from({ length: count }, () => ({ reps: row.reps, load: row.load })),
+    });
+  }
+
+  function switchToUniform() {
+    const lines = row.perSetLines ?? [];
+    const allSame = lines.every((l) => l.reps === lines[0]?.reps && l.load === lines[0]?.load);
+    if (!allSame) {
+      if (!window.confirm('The sets have different numbers. Switching back will remove them. Continue?')) return;
+    }
+    onChange({
+      sets: String(lines.length || 1),
+      reps: lines[0]?.reps ?? '',
+      load: lines[0]?.load ?? '',
+      perSetLines: undefined,
+    });
+  }
+
+  function addSetLine() {
+    const lines = row.perSetLines ?? [];
+    const last = lines[lines.length - 1] ?? { reps: row.reps, load: row.load };
+    onChange({ perSetLines: [...lines, { ...last }] });
+  }
+
+  function removeSetLine(i: number) {
+    onChange({ perSetLines: (row.perSetLines ?? []).filter((_, idx) => idx !== i) });
+  }
+
+  function updateSetLine(i: number, field: 'reps' | 'load', value: string) {
+    onChange({
+      perSetLines: (row.perSetLines ?? []).map((l, idx) =>
+        idx === i ? { ...l, [field]: value } : l,
+      ),
     });
   }
 
@@ -140,45 +199,124 @@ export default function ExerciseRow({
       </div>
       <FieldError id={`${id}-cat-err`} message={errors.category} />
 
-      <div className="grid grid-cols-[3.5rem_1fr_6.75rem_4.5rem] gap-2">
-        <Field label="Sets" htmlFor={`${id}-sets`}>
-          <input
-            id={`${id}-sets`} type="number" inputMode="numeric" min="1" placeholder="1"
-            value={row.sets}
-            aria-invalid={!!errors.sets}
-            onChange={(e) => onChange({ sets: e.target.value })}
-            className={`${fieldCls} px-1 text-center`}
-          />
-        </Field>
-        <Field label="Amount" htmlFor={`${id}-val`}>
-          <input
-            id={`${id}-val`} type="number" inputMode="decimal" min="0" step="any"
-            value={row.reps}
-            aria-invalid={!!errors.reps}
-            onChange={(e) => onChange({ reps: e.target.value })}
-            className={`${fieldCls} px-1 text-center`}
-          />
-        </Field>
-        <Field label="Unit" htmlFor={`${id}-unit`}>
-          <select
-            id={`${id}-unit`}
-            value={row.unit}
-            onChange={(e) => onChange({ unit: e.target.value as Unit })}
-            className={`${fieldCls} px-2`}
+      {row.perSetLines ? (
+        <div className="space-y-2">
+          <Field label="Unit" htmlFor={`${id}-unit`}>
+            <select
+              id={`${id}-unit`}
+              value={row.unit}
+              onChange={(e) => onChange({ unit: e.target.value as Unit })}
+              className={`${fieldCls} px-2`}
+            >
+              <UnitOptions current={row.unit} />
+            </select>
+          </Field>
+
+          <div className="flex gap-2 px-0.5">
+            <span className="w-10 flex-shrink-0" />
+            <span className="flex-1 text-sm text-gray-400">Amount</span>
+            <span className="w-16 text-sm text-gray-400 text-center">Lbs</span>
+            <span className="w-8 flex-shrink-0" />
+          </div>
+
+          {row.perSetLines.map((line, i) => (
+            <div key={i} className="flex items-center gap-2">
+              <span className="w-10 flex-shrink-0 text-sm text-gray-400">Set {i + 1}</span>
+              <input
+                type="number" inputMode="decimal" min="0" step="any"
+                value={line.reps}
+                onChange={(e) => updateSetLine(i, 'reps', e.target.value)}
+                aria-label={`Set ${i + 1} amount`}
+                aria-invalid={!!errors.reps}
+                className={`${fieldCls} flex-1 px-1 text-center`}
+              />
+              <input
+                type="number" inputMode="decimal" min="0" step="any" placeholder="–"
+                value={line.load}
+                onChange={(e) => updateSetLine(i, 'load', e.target.value)}
+                aria-label={`Set ${i + 1} lbs`}
+                className={`${fieldCls} w-16 px-1 text-center`}
+              />
+              <button
+                type="button"
+                onClick={() => removeSetLine(i)}
+                aria-label={`Remove set ${i + 1}`}
+                disabled={row.perSetLines!.length <= 1}
+                className="w-8 flex-shrink-0 h-11 text-gray-400 hover:text-red-300 disabled:invisible text-lg leading-none"
+              >
+                ×
+              </button>
+            </div>
+          ))}
+          <FieldError message={errors.reps} />
+
+          <div className="flex gap-4">
+            <button
+              type="button"
+              onClick={addSetLine}
+              className="h-11 text-sm text-blue-300 hover:text-blue-200"
+            >
+              Add set
+            </button>
+            <button
+              type="button"
+              onClick={switchToUniform}
+              className="h-11 text-sm text-gray-400 hover:text-gray-200"
+            >
+              Same for all sets
+            </button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-[3.5rem_1fr_6.75rem_4.5rem] gap-2">
+            <Field label="Sets" htmlFor={`${id}-sets`}>
+              <input
+                id={`${id}-sets`} type="number" inputMode="numeric" min="1" placeholder="1"
+                value={row.sets}
+                aria-invalid={!!errors.sets}
+                onChange={(e) => onChange({ sets: e.target.value })}
+                className={`${fieldCls} px-1 text-center`}
+              />
+            </Field>
+            <Field label="Amount" htmlFor={`${id}-val`}>
+              <input
+                id={`${id}-val`} type="number" inputMode="decimal" min="0" step="any"
+                value={row.reps}
+                aria-invalid={!!errors.reps}
+                onChange={(e) => onChange({ reps: e.target.value })}
+                className={`${fieldCls} px-1 text-center`}
+              />
+            </Field>
+            <Field label="Unit" htmlFor={`${id}-unit`}>
+              <select
+                id={`${id}-unit`}
+                value={row.unit}
+                onChange={(e) => onChange({ unit: e.target.value as Unit })}
+                className={`${fieldCls} px-2`}
+              >
+                <UnitOptions current={row.unit} />
+              </select>
+            </Field>
+            <Field label="Lbs" htmlFor={`${id}-load`}>
+              <input
+                id={`${id}-load`} type="number" inputMode="decimal" min="0" step="any" placeholder="–"
+                value={row.load}
+                onChange={(e) => onChange({ load: e.target.value })}
+                className={`${fieldCls} px-1 text-center`}
+              />
+            </Field>
+          </div>
+          <FieldError message={errors.sets ?? errors.reps} />
+          <button
+            type="button"
+            onClick={switchToPerSet}
+            className="h-11 -my-1 text-sm text-blue-300 hover:text-blue-200"
           >
-            <UnitOptions current={row.unit} />
-          </select>
-        </Field>
-        <Field label="Lbs" htmlFor={`${id}-load`}>
-          <input
-            id={`${id}-load`} type="number" inputMode="decimal" min="0" step="any" placeholder="–"
-            value={row.load}
-            onChange={(e) => onChange({ load: e.target.value })}
-            className={`${fieldCls} px-1 text-center`}
-          />
-        </Field>
-      </div>
-      <FieldError message={errors.sets ?? errors.reps} />
+            Different weight or reps per set
+          </button>
+        </>
+      )}
 
       {isometric && (
         <div className="grid grid-cols-2 gap-3">
